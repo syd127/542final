@@ -1,550 +1,430 @@
 # RhythmFlow
 
-Music-conditioned human motion in-betweening with conditional flow matching,
-trained on AIST++. Given a start pose, an end pose, a music track and a vector
-of kinematic style dials, the model generates the motion in between.
+Human motion generation and in-betweening with conditional flow matching.
 
-EECS 542 final project. This file records what was built, what the numbers say,
-and what did **not** work, so none of it has to be rediscovered.
+One generator for many bodies. It takes a skeleton as an input, is trained on five
+motion datasets without retargeting, and is driven by discrete **latent actions**
+that it learns by itself, so motion can be read from one body and played on another.
+Keyframes are built into the starting noise, so they land exactly. A language model
+writes the latent actions from a prompt phrased in kinematic terms.
 
----
+![Method overview. Generating: a prompt is planned into one caption per two seconds, a language model writes four latent actions per caption (or an encoder reads them from a real clip), and a flow-matching generator turns them into motion on the given skeleton, with optional keyframes and sound. Training: three stages.](docs/method.png)
 
-## 1. Headline findings
+This file records what was built, what the numbers say, and what did **not** work.
 
-**Endpoint conditioning works.** 4.4 cm mean endpoint error on held-out data at
-the best sampling setting. The test split shares neither a sequence nor a music
-track with training, so this is generalisation to new choreography *and* new
-audio simultaneously.
+## Demos
 
-**The kinematic style dials work.** All five are monotonic (Spearman 0.90–1.00),
-calibrated to within 0.02–0.11 percentile units, and off-diagonal leakage is
-2–4x below the diagonal gain. On the energy/travel axis the model is *more*
-disentangled than the data: real motion couples them at rho = +0.59, the model
-propagates only +0.13.
+**In-betweening.** The first and last frames (grey ghosts) are given and the generator
+fills the two seconds between. The keyframes land exactly, by construction, and each
+seed gives a different motion.
 
-**Flow matching is efficient, more so than the literature claim.** Quality peaks
-at **2–5 ODE steps** and degrades with more. Related work cites ~10 steps for
-flow against ~50 for diffusion; this model is best at 2–5.
+![Three different in-betweens for the same two keyframes, next to the real clip](docs/inbetween.gif)
 
-**Music conditioning does not produce beat synchronisation.** Dropping the audio
-entirely leaves beat alignment unchanged (BAS 0.815 without audio vs 0.810 with).
-This is the project's main negative result and it is load-bearing — see §6.
+**One set of latent actions, different bodies.** The actions are read from a real AIST++
+clip and played on two other skeletons. The model never trained on the Motorica one.
 
-**A methodological finding, probably the most novel part.** Generated motion
-carries 20–300x more high-frequency power than the ground truth's own noise
-floor. Any style metric built on unfiltered finite differences therefore measures
-the generator's jitter rather than the choreography, and will report that style
-control has failed when it has not. Band-limiting the descriptor recovers the
-control the naive metric hides. See §5.
+![A real clip and the same latent actions on the 100STYLE and Motorica skeletons](docs/transfer.gif)
 
----
+**Prompts.** Travel and height follow the prompt reliably. Speed and reach do not yet.
 
-## 2. Results
+![Two hip-hop prompts, one travelling and one staying in place](docs/prompt_travel.gif)
 
-### Sampling-quality sweep (40 held-out clips, 20 test sequences x 2 windows)
+![A low zombie walk on the LaFAN1 skeleton](docs/prompt_zombie.gif)
 
-| method | endpoint (cm) | BAS | beats/s | HFR % | foot skate |
-|---|---|---|---|---|---|
-| ground truth | 0.00 | 0.746 | 3.25 | 0.013 | 0.337 |
-| SLERP interpolation | 0.00 | 0.075 | 0.37 | 0.000 | 0.055 |
-| flow, 1 step | 8.87 | 0.854 | 5.71 | 2.158 | 1.522 |
-| flow, 2 steps | **4.36** | 0.775 | 4.71 | 0.516 | 0.755 |
-| flow, 5 steps | 4.60 | 0.761 | 4.22 | **0.179** | **0.684** |
-| flow, 10 steps | 5.28 | 0.773 | 4.43 | 0.336 | 0.806 |
-| flow, 25 steps | 5.77 | 0.794 | 4.62 | 0.453 | 0.925 |
-| flow, 50 steps | 5.98 | 0.810 | 4.91 | 0.699 | 1.032 |
-| flow, 50 steps, **no audio** | 5.07 | 0.815 | 5.15 | 0.657 | 0.979 |
-
-`HFR` = fraction of joint-position power above 8 Hz, i.e. jitter.
-`beats/s` = density of motion beats (velocity minima).
-Reproduce with `scripts/evaluate.sbatch`.
-
-**How to read this table, carefully:**
-
-- **SLERP is the baseline that matters.** It gets the endpoints for free (it *is*
-  the endpoints) and has no jitter, but BAS 0.075 against the model's 0.76. The
-  model produces something interpolation fundamentally cannot.
-- **BAS above ground truth is an artifact, not a win.** The model scores higher
-  than real dance, but the `beats/s` column shows why: GT has 3.25 velocity
-  minima per second, the model 4.2–5.7. More beats means more chances to land
-  near some audio beat. Per-beat alignment is *worse* than real dance. Do not
-  report BAS without beat density beside it.
-- **More ODE steps is worse**, which is surprising, and it is **not** a guidance
-  artifact — see the grid below, where it holds at guidance 1.0 with no
-  extrapolation at all. State the efficiency result without that caveat.
-- **This table is at guidance 2.0, which is the wrong setting.** Guidance 1.0 is
-  better at every step count; the corrected best configuration is below.
-
-### Guidance x NFE grid (`scripts/gpu_diagnostics.py`)
-
-| guidance | NFE | fwd passes | endpoint cm | HFR % | skate | BAS | beats/s |
-|---|---|---|---|---|---|---|---|
-| ground truth | – | – | 0.00 | 0.013 | 0.337 | 0.746 | 3.25 |
-| **1.0** | **2** | **2** | **3.74** | 0.537 | 0.627 | 0.804 | 4.90 |
-| 1.0 | 5 | 5 | 3.86 | **0.145** | 0.611 | 0.774 | 4.28 |
-| 1.0 | 10 | 10 | 4.55 | 0.266 | 0.734 | 0.786 | 4.46 |
-| 1.0 | 50 | 50 | 5.24 | 0.703 | 0.976 | 0.816 | 4.99 |
-| 1.5 | 2 | 4 | 3.97 | 0.497 | 0.673 | 0.792 | 4.82 |
-| 2.0 | 2 | 4 | 4.36 | 0.516 | 0.755 | 0.775 | 4.71 |
-| 2.0 | 5 | 10 | 4.60 | 0.179 | 0.684 | 0.761 | 4.22 |
-| 3.0 | 2 | 4 | 5.51 | 0.589 | 0.931 | 0.772 | 4.81 |
-| 3.0 | 50 | 100 | 7.06 | 0.648 | 1.097 | 0.805 | 4.80 |
-
-Three things this settles:
-
-1. **Guidance 1.0 wins monotonically.** At NFE 2: 3.74 / 3.97 / 4.36 / 5.51 cm for
-   guidance 1.0 / 1.5 / 2.0 / 3.0. Everything reported above at guidance 2.0 was
-   at a suboptimal setting.
-2. **Best configuration: guidance 1.0, 2 steps, 2 forward passes, 3.74 cm** — 14%
-   better than the headline number at half the compute. Report **forward passes**,
-   not steps: guidance above 1.0 needs two passes per step.
-3. **"More steps is worse" is real**, since it holds at guidance 1.0 where no
-   extrapolation occurs. Jitter has its own optimum at 5 steps.
-
-### Jitter is fixable as post-processing (`scripts/diagnostics.py`)
-
-A zero-phase low-pass on the generated output, with the two conditioned keyframes
-re-pinned afterwards:
-
-| variant | endpoint cm | HFR % | skate |
-|---|---|---|---|
-| ground truth | 0.00 | 0.004 | 0.255 |
-| generated, unfiltered | 4.29 | 0.721 | 0.707 |
-| generated, 8 Hz low-pass | 4.29 | **0.010** | 0.526 |
-| generated, 6 Hz low-pass | 4.29 | **0.000** | 0.496 |
-
-Jitter goes from 180x the ground-truth floor to 2.5x, foot skate falls 26%, and
-**endpoint error does not move at all**. No training needed. The same
-band-limiting insight that fixes the *metric* (§5) also fixes the *output*.
-
-### BAS has usable dynamic range, and the model uses the music at half strength
-
-Scoring motion against its own track versus against wrong tracks (tied noise)
-establishes the chance level the metric never reports:
-
-| | own track | wrong tracks | headroom |
-|---|---|---|---|
-| ground-truth motion | 0.783 | 0.680 | **+0.103** |
-| generated motion | 0.832 | 0.775 | +0.056 |
-
-So BAS is not degenerate, and the correct claim is **not** "the model ignores the
-music" but "the model extracts roughly half the beat discrimination real dance
-carries", while inflating its absolute score with 4.61 beats/s against 3.33.
-
-### The audio path is not the bottleneck
-
-Cross-attention diagonality on the trained model — share of attention mass within
-+/-2 frames of the diagonal, against a uniform baseline of 0.033:
-
-| layers | mass | vs uniform |
-|---|---|---|
-| 0–2 | 0.032–0.036 | ~1.0x (flat) |
-| 3–6 | 0.112–0.154 | **3.4–4.6x** |
-| 7 | 0.068 | 2.0x |
-
-Mean 2.56x uniform. The middle layers attend to temporally local audio, and a
-separate check of the trained weights found the highest effective drive on the
-**onset, envelope and beat** channels (MFCC-1 is 1.5x *below* beat despite 2000x
-the raw scale). So the audio features are read and are not mis-scaled.
-
-**This killed a planned run.** The hypothesis was that cross-attention lets the
-model ignore the audio by flattening its weights, motivating a FlowerDance-style
-switch to frame-aligned residual addition. The diagnostic falsified it for the
-cost of one forward pass, where the run would have cost ~8 GPU-hours.
-
-- **Foot skate remains a real defect** at 2–4.5x GT unfiltered, 1.9x after the
-  8 Hz filter.
-
-### Style dial controllability (`scripts/controllability.py`)
-
-| dial | Spearman | gain | achieved range | calib. MAE |
-|---|---|---|---|---|
-| `energy` | 0.90 | 0.40 | 0.31 → 0.63 | 0.050 |
-| `travel` | 0.90 | 0.52 | 0.38 → 0.84 | 0.081 |
-| `level` | 1.00 | 0.65 | 0.41 → 0.93 | 0.023 |
-| `reach` | 1.00 | 0.72 | 0.27 → 0.84 | 0.052 |
-| `updown` | 0.95 | 0.38 | 0.36 → 0.65 | 0.112 |
-
-Gain < 1 means the model undershoots: requesting the full range moves the output
-38–72% of it. That is ordinary compression for classifier-free guidance and can
-be increased with stronger style guidance at sampling time.
-
-Leakage matrix `M_ij` (sweep dial i, measure dial j) has all off-diagonals
-|M| <= 0.18 against diagonals of 0.38–0.72. Mean |excess over the data prior| is
-0.184. **Leakage must be judged against the data prior, not against zero** — the
-dials are genuinely correlated in real motion (max rho 0.48 between `energy` and
-`travel`), and a generative model following that correlation is behaving
-correctly. Only excess leakage indicates entanglement.
-
-**Caveat:** the dial sweeps use one base clip and one seed per level, so Spearman
-is computed on five points. Directions are clear; the numbers are not tight.
-Scaling to ~10 clips x 8 seeds is one GPU job.
-
-### Music swap (same endpoints, same dials, tied noise)
-
-Five unseen tracks shift the achieved dials by 0.08–0.19 percentile units while
-endpoint error holds at 4.3 cm. So audio does influence movement character. But
-note the effect is **smaller than the style dials' own authority** and comparable
-to residual leakage — and §6 shows it does not yield beat sync.
-
-### Single dial vs five dials
-
-The 5-dial model (`runs/style5`) and the earlier 1-scalar model (`runs/main`)
-are indistinguishable on quality: endpoint 4.4–5.7 vs 4.3–5.2 cm, v-loss
-0.19–0.28 vs 0.21–0.29. **Richer conditioning cost nothing.**
-
----
-
-## 3. Data pipeline
-
-### The official AIST++ motion archive is broken
-
-`motions.zip` from the AIST++ GitHub release contains **411 of 1408 sequences**.
-The download page advertises 306 MB; the hosted asset is 78.7 MB. The download
-is byte-complete and passes `unzip -t`, so the upload itself is incomplete, and
-`ignore_list.txt` (46 entries) does not explain the gap. The Google Cloud bucket
-is private and no mirror of the original exists on OpenDataLab or hyper.ai.
-
-**Workaround:** the HuggingFace mirror `haiphamcse/aistpp_v3` holds the same SMPL
-annotations cut into 150-frame windows at stride 75, covering all 1408 sequences.
-Those windows tile exactly, so `scripts/build_motion_store.py` stitches them back
-into full sequences and **verifies every one of the 411 authentic sequences
-bit-for-bit — zero mismatches.** The mirror is unmodified AIST++, already at
-30 fps.
-
-Cost: stitching loses a tail of up to 149 frames per sequence, **13.5% of
-frames**, measured against the 411 ground-truth files. The alternative was using
-only those 411 (1.27 h of motion) instead of 4.64 h.
-
-### Other data facts worth knowing
-
-- **Audio alignment is zero-offset.** Verified by cross-correlating the mirror's
-  per-window audio against the full tracks: every window lands exactly where its
-  frame index predicts, correlation 0.999. Motion frame *k* ↔ music frame *k*.
-  (`scripts/check_audio_align.py`)
-- **49 of 151 feature channels are frozen.** AIST++ is fit from COCO-17 keypoints,
-  which have no toe or hand landmarks, so SMPL joints 7, 8, 10, 11, 20, 21, 22, 23
-  (ankles, feet, wrists, hands) sit at identity rotation. Their std is ~1e-4;
-  normalising by it would amplify pure fitting noise ~5000x and hand a third of
-  the loss budget to unpredictable garbage. `compute_stats.py --std-floor 1e-2`
-  gives them std 1, so they cost nothing and still decode to identity.
-  **Consequence for the paper: feet cannot flex in this data**, so foot-contact
-  supervision is coarser than EDGE's. That is a dataset limitation, not a choice.
-- **The floor is not at y=0 and moves between sequences** (mean 0.761 m, range
-  0.561–0.921). It must be estimated per sequence from a low percentile of foot
-  height. `motion.estimate_floor()`.
-- **`keypoints3d` contains NaNs** (0.03% of frames, 14/120 sequences sampled).
-  Harmless but must be masked wherever keypoints are used; it silently poisoned
-  the first FK validation run.
-- **The test split is unusually clean**: zero sequence overlap *and* zero music
-  overlap with training (10 held-out tracks, one per genre).
-
-### SMPL body model
-
-License-gated, registration required at <https://smpl.is.tue.mpg.de/>. Version
-**1.1.0** includes the neutral model (earlier versions shipped male/female only,
-with neutral distributed separately through SMPLify). AIST++ is fit at zero
-betas.
-
-Joint-level forward kinematics needs only two things from the 247 MB pickle: the
-**24x3 rest-joint positions** (stored directly as `J`, no need to compute
-`J_regressor @ v_template`) and the **kinematic tree**. Everything else is for
-meshes. `scripts/smpl_fk.py` reads it with a restricted unpickler that allows
-only numpy/scipy reconstruction and stubs out chumpy, which avoids installing
-chumpy at all (it is unmaintained and breaks on numpy >= 2).
-
-FK validated against `keypoints3d`, which is independently triangulated:
-**median 3.4 cm, zero NaNs over 120 sequences.** That 3.4 cm is the *expected*
-disagreement between COCO's surface landmarks and SMPL's internal joints, not
-error — a wrong kinematic tree or rotation order would show tens of centimetres.
-
-The model file must never be committed (`*.pkl` is gitignored).
-
----
-
-## 4. Method
-
-**Representation**, 151-d per frame at 30 fps, matching EDGE so numbers stay
-comparable: 4 foot contacts + 3 root translation (metres, floor-aligned) +
-24 joints x 6D rotation.
-
-**Clips** are windows of 15–150 frames (0.5–5 s), padded to 150 with a validity
-mask. Frames 0 and N-1 are the conditioned keyframes (one frame each end).
-Windows are canonicalised to the first frame: root translated to the xz origin,
-heading rotated to face +z. Variable gap length is a training detail, not a
-contribution — CondMDI already trains with random keyframe masks.
-
-**Conditioning**, three signals:
-1. *Keyframes* — values plus a binary observation mask concatenated to the input
-   (CondMDI's mechanism, moved into a flow-matching model).
-2. *Music* — 35-d librosa stack (envelope, 20 MFCC, 12 chroma, onset, beat) at
-   exactly 30 feature frames per second, by setting the sample rate to
-   `FPS * HOP_LENGTH` = 15360 Hz. Per-frame, via cross-attention.
-3. *Style* — five kinematic dials, per-dial Fourier embeddings, summed into every
-   token. **Per-dial classifier-free dropout** so a single dial can be swept
-   while the others sit neutral, plus a forced whole-vector drop so the
-   unconditional branch guidance extrapolates from is actually trained
-   (independent drops would co-occur with probability `cfg_drop^5`).
-
-**Objective.** Linear/OT path `x_t = (1-t) x_0 + t x_1`, regressing `v = x_1 - x_0`.
-Auxiliary kinematic losses are applied to the clean estimate recovered from the
-predicted velocity, `x1_hat = x_t + (1-t) v`: FK joint position, velocity, foot
-contact and a skate penalty.
-
-**Model.** 8-layer transformer, d_model 512, self-attention over frames plus
-cross-attention to audio, ~35 M parameters.
-
----
-
-## 5. The style dials, and why they are band-limited
-
-See `scripts/kinematics.py`. All computed on joint positions passed through a
-**zero-phase 4th-order Butterworth low-pass at 6 Hz** before any differencing,
-then normalised to [0,1] by quantile-normal mapping against training-set
-quantile tables.
-
-| dial | definition | reads as |
-|---|---|---|
-| `energy` | RMS body-relative, yaw-removed live-joint speed / body height | calm ↔ vigorous |
-| `travel` | mean horizontal pelvis speed / body height | in place ↔ travelling |
-| `level` | mean pelvis height / body height | crouched ↔ upright |
-| `reach` | mean end-effector distance from pelvis / body height | enclosed ↔ open |
-| `updown` | upper vs lower body share of kinetic energy, in [-1,1] | footwork ↔ arm-led |
-
-Yaw is removed per frame in `energy` so that a pirouette does not register as
-limb articulation and travelling does not inflate articulation energy.
-
-Dial correlation in real motion (this is the **data prior** for leakage analysis):
+## How it works
 
 ```
-           energy  travel   level   reach  updown
- energy     +1.00   +0.48   -0.41   -0.13   +0.12
- travel     +0.48   +1.00   +0.07   +0.09   -0.17
-  level     -0.41   +0.07   +1.00   +0.25   -0.07
-  reach     -0.13   +0.09   +0.25   +1.00   +0.15
- updown     +0.12   -0.17   -0.07   +0.15   +1.00
+prompt ──(planner, optional)──► one caption per 2 s ──(language model)──► 4 latent actions per 2 s
+                                                                                 │
+        skeleton (rest pose, joint names, graph) ───────────────────────────────►│
+        keyframes (optional, exact) ────────────────────────────────────────────►│
+                                                                                 ▼
+                                                                        generator ──► motion
 ```
 
-Max off-diagonal 0.48, so these are five distinct axes, not one statistic in
-disguise.
+| Part | What it is |
+|---|---|
+| Generator | A flow-matching transformer over one token per joint per frame (2-second clips, up to 24 joints, 25 M parameters). Each block attends across the joints of a frame, then along time. The skeleton enters as rest-pose offsets, joint names from a shared vocabulary, and an attention bias from the skeleton graph, as in AnyTop |
+| Latent actions | An encoder reads a clean clip, pools over joints, and emits one of 64 codes per half second (finite scalar quantisation). It trains end to end with the generator; the flow loss is its only signal. Pooling over joints is what makes a code independent of the body |
+| Keyframe bridge | Sampling starts from the interpolation between the known poses plus noise that is zero on a keyframe and grows with distance from it. A keyframe never moves during sampling. The growth curve is measured on real motion, not chosen |
+| Captions | No dataset has text, so each 2-second window gets a sentence from what is known: its label (dance genre, walking style, action) and five measured kinematic "dials" as graded words, e.g. `popping dance, fast, low to the ground, limbs stretched wide` |
+| Prior | Phi-4-mini, frozen, with low-rank adapters and a small action head, fine-tuned to write a window's four latent actions from its caption |
+| Planner | A frozen copy of the same language model rewrites a free-form instruction into one caption per window, using only phrases the prior was trained on |
 
-### Why filtering is not optional
+Longer clips are chained: the last 4 frames of one window are the exact first frames of
+the next, so windows join without blending.
 
-Measured with `scripts/spectral_analysis.py`:
+## Results
 
-| | >4 Hz | >6 Hz | >8 Hz | >10 Hz |
-|---|---|---|---|---|
-| ground truth (test) | 0.110% | 0.019% | 0.007% | 0.004% |
-| training motion | 0.310% | 0.060% | 0.021% | 0.010% |
-| **generated** | **2.203%** | **1.590%** | **1.275%** | **0.924%** |
-| excess | 20x | 82x | 181x | **245x** |
+All numbers are on held-out clips. Motorica is held out of training completely: its
+skeleton, dancers and music are unseen.
 
-Real dance motion is essentially bandlimited — 99.9% of its power is below 4 Hz.
-The generator adds roughly 30 dB of broadband jitter from ~4 Hz upward. Since
-velocity, acceleration and jerk weight the spectrum by w^2, w^4, w^6, an
-unfiltered descriptor measures that jitter. Effect of the cutoff on the
-generated/ground-truth acceleration ratio:
+### The generator, and the unseen skeleton
 
-| cutoff | raw | 10 Hz | 8 Hz | 6 Hz | 5 Hz | 4 Hz |
-|---|---|---|---|---|---|---|
-| ratio | 3.98x | 2.20x | 1.68x | **1.35x** | 1.20x | 1.05x |
+Mean joint error of sampled 2-second clips, with and without latent actions read from
+the real clip (400,000 steps).
 
-**6 Hz is chosen deliberately over 4 Hz.** 4 Hz drives the bias to 1.05x, but
-ground truth keeps 99.98% of its power below 6 Hz, so filtering harder would
-*hide* a genuine model defect behind the metric rather than measure it. With the
-final dials the generated/GT ratios are 0.86 / 1.01 / 1.01 / 0.97 for
-energy / travel / level / reach, against **3.98x** for the old scalar.
+| Dataset | With actions | Without | Codes in use (of 64) |
+|---|---|---|---|
+| AIST++ | 20.9 cm | 33.2 cm | 45 |
+| FineDance | 18.5 cm | 29.7 cm | 46 |
+| **Motorica (never seen)** | 21.1 cm | 33.1 cm | 51 |
+| LaFAN1 | 35.0 cm | 150.4 cm | 42 |
+| 100STYLE | 19.4 cm | 81.5 cm | 46 |
 
-### What this fixed
+The unseen skeleton lands within a centimetre of the seen dance sets. A model that did
+train on Motorica reached 18.5 cm on it at the point we stopped it, against 22.1 cm for
+the held-out model at the same step.
 
-The first style descriptor was a single mean-acceleration scalar. It reported
-that the dial had a floor — requesting percentile 0.05 produced 7.29, and the
-sweep inverted between 0.55 and 0.80. Re-measured band-limited, **the same
-samples show a strictly monotonic response** (0.128 → 0.603 over the request
-range). The apparent floor was the generator's own noise floor sitting at roughly
-the 30th percentile of the old metric, which made every request below 0.3
-unmeasurable. The control had been working the whole time; the metric was hiding it.
+### Latent actions transfer between bodies
 
-### Rejected descriptors, and why
+Actions are read from a clip on one skeleton and played on another. The score is the
+rank correlation between the source clip's kinematic dials and the output's, averaged
+over the five dials (192 clip pairs per row).
 
-- **SPARC** (spectral arc length) — standard smoothness measure, nearly immune to
-  noise, but unusable on our window lengths: rank correlation between a 15-frame
-  estimate and the full-clip value is ~0, because its frequency resolution
-  collapses. Fine as an *evaluation* metric on clips >= 90 frames.
-- **LDLJ** (log dimensionless jerk) — strongly noise-sensitive as the motor-control
-  literature warns, and confounded with articulation energy (rho -0.58).
-- **A tempo dial** (Hjorth mobility of velocity) — computable and informative, but
-  carries ~10% upward bias from residual jitter and largely duplicates what the
-  music conditioning already supplies. Including it would muddy the central
-  question of whether the music drives the motion.
+| Actions from → body | Actions | Wrong actions | Same body (ceiling) |
+|---|---|---|---|
+| AIST++ → FineDance | 0.29 | 0.03 | 0.36 |
+| 100STYLE → LaFAN1 | 0.39 | −0.01 | 0.46 |
+| AIST++ → **Motorica** | 0.33 | 0.02 | 0.38 |
+| FineDance → **Motorica** | 0.36 | 0.03 | 0.39 |
+| **Motorica** → AIST++ | 0.41 | −0.02 | 0.34 |
+| **Motorica** → **Motorica** | 0.32 | −0.05 | 0.28 |
 
----
+- Actions transfer almost as well to another body as to their own, including to and from
+  the unseen skeleton. Wrong or missing actions score about zero.
+- **The codes carry limited information.** Travel comes through at 0.74–0.88 and height
+  at 0.2–0.55; energy, reach and upper-versus-lower emphasis at 0.0–0.5. Four codes per
+  clip mostly say where the body goes and how high it is.
+- On the LaFAN1 body, dance actions come out crouched. LaFAN1 has a lot of crawling
+  data and a rest pose that is not a T-pose.
 
-## 6. The music-conditioning problem
+### Keyframes
 
-`flow, 50 steps` scores BAS 0.810. The **same model with audio dropped** scores
-**0.815**, with better endpoint error. Beat alignment is unaffected by removing
-the music entirely.
+In-betweening with 2-frame strips at both ends. "Seam" is acceleration around the
+keyframes relative to the real clip; 1.0 would be indistinguishable.
 
-Taken with the BAS density artifact (§2), the honest reading is that the model
-produces generically dance-like motion with many velocity minima, which scores
-well on BAS without actually following the beat.
+| Dataset | Bridge | Overwrite keyframes ("pinning") | Keyframes as input only |
+|---|---|---|---|
+| AIST++ | **0 cm**, 5.3x | 0 cm, 13.2x | 2.2 cm off, 10.0x |
+| FineDance | **0 cm**, 1.6x | 0 cm, 4.2x | 2.0 cm off, 2.5x |
+| Motorica (never seen) | **0 cm**, 2.0x | 0 cm, 6.2x | 4.4 cm off, 2.7x |
+| LaFAN1 | **0 cm**, 3.1x | 0 cm, 6.4x | 6.3 cm off, 3.9x |
+| 100STYLE | **0 cm**, 3.3x | 0 cm, 8.4x | 3.1 cm off, 5.2x |
 
-What the music *does* do: swapping tracks with noise tied shifts achieved dials
-by 0.08–0.19 percentile units, so it influences movement character.
+- Overwriting keyframes lands them but leaves a pop: the neighbouring frames followed
+  the model's own, slightly different, idea of where the keyframe was.
+- The bridge lands them exactly with a seam 2.5–3x smoother than overwriting, at no
+  extra sampling cost, and free generation is unchanged. It is not yet at 1.0.
+- Optimising the starting noise (DNO) also removes the pop (seam 0.5–1.0x on an earlier
+  checkpoint) but costs about 200 network passes per clip instead of 5. A hand-written
+  guidance step made the seam worse.
+- The bridge window is measured: a real pose has drifted 0.13 standard deviations one
+  frame after a known one, 0.48 after five, 0.88 after 59.
 
-Caveat in fairness: dropping audio through the classifier-free-guidance null path
-is not identical to a model trained without audio. The null branch *was* trained
-(10% dropout), so the ablation is legitimate, but a from-scratch no-audio model
-is the clean comparison and has not been run.
+### Prompts
 
-Plausible causes worth investigating: the 35-d librosa stack may be too weak a
-representation (EDGE uses 4800-d Jukebox features); cross-attention to audio may
-be too easy to ignore when keyframes already constrain the motion heavily; and
-0.5–5 s windows may be too short for beat structure to matter.
+Bits needed to predict one latent action, lower is better.
 
----
+| Inputs given | Small transformer baseline | Fine-tuned Phi-4-mini |
+|---|---|---|
+| Nothing | 4.43 | 4.47 |
+| Music only | 4.37 | 4.43 |
+| Preceding actions only | 3.93 | 4.02 |
+| Text only | 3.98 | **3.74** |
+| All three | 3.72 | **3.59** |
 
-## 7. Running it
+A caption removes about 0.7 of 4.5 bits: it narrows the choice of action without
+fixing it. End to end, with the words asked for compared against the words measured on
+the generated motion:
+
+| Asked for | Measured | |
+|---|---|---|
+| "covering a lot of ground" | travelling in 10 of 10 windows | works |
+| "staying in one spot" | in place in 10 of 10 | works |
+| "very slowly" | slow in 10 of 10 | works |
+| "very low to the ground" | low in 5 of 5 | works |
+| "very fast" | fast in 0 of 10 | fails |
+| "limbs stretched wide" | compact in 5 of 5 | fails |
+
+- This is the pattern the transfer test predicts: prompts control what the latent
+  actions carry (travel, height) and not what they do not (energy, reach).
+- Generated motion is biased towards slow.
+- Two training-free strength knobs (`--text-guidance`, `--action-guidance`) help only
+  slightly: "very fast" in 1 window of 5.
+- The planner handles clear instructions with a progression ("a tired robot warming up,
+  then dancing hard" becomes robot-style walking, then hip-hop) and misses nuance.
+
+### Music
+
+Music was the original goal and is the main negative result.
+
+- **Real dance barely passes the standard test.** The beat alignment score separates a
+  clip's own track from another by only 0.01–0.02. The vertical bounce, averaged around
+  each beat, separates them 2.4–4.5x, so that is what we measure. Classical Chinese
+  dance in FineDance shows no beat-locking at all.
+- **The latent actions barely depend on the music.** Given the caption, the track is
+  worth 0.02 bits or less, even on songs heard in training.
+- **A trained audio input has no effect on timing**, with the generator frozen or not.
+- **Optimising the noise against a beat score is an artefact.** The score rises, but so
+  does a control (real motion delayed to fit the *wrong* track), the feet do not follow,
+  and the motion moves by under a centimetre.
+- **Sound-shaped noise works, at a cost.** Mixing a fixed random projection of the
+  beat phase into the starting noise locks the whole body to whichever track shaped it,
+  with no training:
+
+| Share of noise from the beat | Bounce lock (given / other track) | Foot lock | Acceleration vs real |
+|---|---|---|---|
+| Real dance | 1.17 / 0.65 | 0.94 / 0.64 | 1.0x |
+| 0 | 0.78 / 0.77 | 0.71 / 0.71 | 1.6x |
+| 20% | 1.07 / 0.79 | 1.10 / 0.76 | 2.1x |
+| 30% | 1.49 / 0.82 | 1.43 / 0.83 | 2.8x |
+| 50% | 2.43 / 0.78 | 2.23 / 0.74 | 5.0x |
+
+  About 20% matches real dance; beyond 30% the motion is too rough. With all audio
+  features at 30%, the motion's self-similarity follows the music's (0.20 against 0.05
+  for another track; real dance 0.12 against 0.03).
+- **Why it only half works.** If a generator commutes with time shifts, noise that
+  repeats on the beat gives motion that repeats on the beat, exactly. Ours has absolute
+  frame positions and is about halfway there (shift error 0.54–0.66 on dance, 1.0 on
+  walking).
+
+### Findings from the first version
+
+The first version was a single-skeleton, music-conditioned in-betweening model on
+AIST++. Its code is in git history at `2c1afd2`. What still applies:
+
+- **Generated motion is jittery, and unfiltered metrics measure the jitter.** It carried
+  20–300x more power above 4 Hz than real motion, whose power is 99.9% below 4 Hz. An
+  energy metric on raw finite differences reported that style control had failed when it
+  had not. Low-passing positions at 6 Hz before any differencing fixed the metric, and an
+  8 Hz output filter cut jitter from 180x the real floor to 2.5x without moving the
+  endpoints. All dials here are band-limited for this reason.
+- **Few sampling steps were best.** Endpoint error was lowest at 2–5 Euler steps and
+  rose with more; guidance 1.0 beat every higher setting.
+- **Direct dial conditioning worked.** Five kinematic dials fed straight to the
+  generator were monotonic (Spearman 0.90–1.00), with less leakage between dials than
+  the correlation in real motion. This is the stronger route to prompt control.
+- **Music did not drive beat alignment.** Dropping the audio left the score unchanged
+  (0.815 without, 0.810 with).
+
+## Setup
+
+**1. Environment.** Python 3.11, then `pip install -r requirements.txt`. On the class
+cluster, create the environment in `$HOME` and symlink it as `.venv`: the class storage
+has a shared limit on the *number* of files and an environment is 40,000 of them.
+
+**2. Download.** `bash make_dataset/download.sh` fetches all five datasets and
+Phi-4-mini-instruct. The one thing it cannot fetch is the SMPL body model, which needs a
+free registration at <https://smpl.is.tue.mpg.de/>; unzip "SMPL for Python" v1.1.0 to
+`data/raw/smpl_model/SMPL_python_v.1.1.0/`.
+
+**3. Build the training store.** On a compute node: `python make_dataset/make_dataset.py`.
+It runs six steps in order (`--steps` picks some): `aistpp`, `audio`, `unify`, `pack`,
+`dials`, `check`. Never pass `--force` while a job is training: jobs memory-map the
+packed arrays.
+
+**4. Train**, in three stages. Each `.sbatch` file is a chain of one-hour jobs that hands
+off to itself until its step target is reached.
+
+| Stage | Command | GPU-hours |
+|---|---|---|
+| 1. Generator with latent actions | `sbatch src/train.sbatch sf_loo 400000 --exclude motorica` | about 31 |
+| 2. Keyframe bridge, fine-tuned from it | `sbatch src/train.sbatch bridge_loo 100000 --bridge-from runs/sf_loo/last.pt` | about 8 |
+| 3. Language-model prior | `sbatch src/language.sbatch bridge_loo 10000 runs/bridge_loo/last.pt --exclude motorica` | about 2 |
+
+Stage 3 first reads the generator's latent actions for every training window, then
+fine-tunes Phi-4-mini to write them. The shipped `weights/generator.pt` and
+`weights/prior.pt` are the outputs of stages 2 and 3 with the optimiser state stripped.
+(The shipped bridge was started from stage 1 at step 254,000, before stage 1 finished.)
+
+**5. Generate and render.**
 
 ```bash
-module load python/3.11.5 && source .venv/bin/activate
+python src/generate.py "hip-hop dance, covering a lot of ground" --seconds 8
+python src/generate.py "a tired robot warming up, then dancing hard" --plan --skeleton motorica
+python src/generate.py --reference aistpp:1 --skeleton motorica      # a real clip's actions on another body
+python src/generate.py --no-actions --between aistpp:1:120 --seed 3   # in-between two real poses
+python src/generate.py "house dance, fast" --music aistpp:mHO0 --beat-mix 0.2
+python src/render.py results/generated.npz --out docs/clip.gif
 ```
 
-| step | command | notes |
+Prompts need a GPU (the language model is 7.7 GB); the other modes run on a CPU.
+`generate.py` writes world-space joints to an `.npz` and prints, per 2-second window, the
+manner words asked for next to the ones measured on the result.
+
+A prompt is one "what" followed by manner words. The "what" is a dance genre
+(`popping dance`, `house dance`, ...), an action (`jumping`, `fighting`, ...) or
+locomotion with a style (`walking backwards, zombie style`). The manner words are:
+
+| Dial | Words |
+|---|---|
+| Energy | very slowly, slowly, fast, very fast |
+| Travel | staying in one spot, barely travelling, travelling, covering a lot of ground |
+| Level | very low to the ground, low, upright, tall and upright |
+| Reach | limbs tucked in, compact, open, limbs stretched wide |
+| Upper vs lower | almost all footwork, legs leading, arms leading, almost all upper body |
+
+`--plan` rewrites a free-form sentence into this form first.
+
+## Data
+
+45 hours of motion from five datasets, each kept on its own skeleton.
+
+| Dataset | Hours | Joints | Music | Train | Held out |
+|---|---|---|---|---|---|
+| 100STYLE | 22.1 | 23 | no | 18.7 h | 10% of styles, whole |
+| FineDance | 7.7 | 22 | yes | 6.9 h | official cross-genre test list |
+| Motorica | 6.2 | 21 | 74 of 121 clips | **none** | all of it |
+| LaFAN1 | 4.6 | 22 | no | 3.6 h | subject 5, the benchmark split |
+| AIST++ | 4.5 | 24 | yes | 3.3 h | official cross-modal val and test |
+
+A split never cuts inside a sequence, and for the music sets never inside a track.
+Training draws clips with fixed weights that favour dance, not in proportion to size.
+Everything is for non-commercial research; FineDance and Motorica forbid redistribution,
+so nothing under `data/` may be committed.
+
+Things that cost time to find out:
+
+- **The official AIST++ motion archive holds 411 of 1,408 sequences.** A HuggingFace
+  mirror has all of them in 150-frame windows; `make_dataset.py` stitches them and
+  verifies the 411 bit for bit. Stitching loses a tail of up to 149 frames per sequence.
+- **AIST++ hands and feet are frozen.** It is fit from keypoints with no toe or hand
+  landmarks, so those joints sit at identity and its foot-contact labels are unreliable.
+- **The AIST++ floor is not at y = 0** and moves between sequences; it is estimated per
+  sequence from a low percentile of foot height.
+- **FineDance's download is a RAR archive named `.zip`**, and its 6D rotations use the
+  row convention (checked by planted-foot speed: 0.03 m/s against 0.47 for the other).
+- **Motorica animates bone lengths by up to 3.4 mm** in some takes; rest offsets are used.
+- **LaFAN1's rest pose is not a T-pose.** Rotations stay relative to each dataset's own
+  rest pose and the model is given the rest offsets to resolve it.
+- **Fingers are dropped.** Only two datasets have them and they double the token count.
+- **`level` is not comparable across datasets.** Skeletons place the pelvis joint
+  differently, so captions rank it within each dataset.
+
+## Repository layout
+
+| Folder | What is in it |
+|---|---|
+| `make_dataset/` | `download.sh` fetches the datasets and the pretrained language model; `make_dataset.py` builds the training store |
+| `src/` | `model.py` (the generator), `dataset.py` (clips with their skeletons), `train.py` (both training stages), `kinematics.py` (filter, dials, captions), `language.py` (latent-action extraction, the prior, the planner), `generate.py` (prompt to motion), `render.py` (motion to GIF), and the two job chains |
+| `experiments/` | `keyframes.py` (ways of enforcing keyframes), `transfer.py` (latent actions across skeletons), `music.py` (the three music approaches), `equivariance.py`, `baseline_prior.py`, `prompt_test.sh` |
+| `weights/` | `generator.pt`, `prior.pt`, and the pretrained `Phi-4-mini-instruct/`. Not in git |
+| `data/` | `raw/` as downloaded, `processed/` as built. Not in git |
+| `docs/` | The demo animations, and the method diagram with the script that draws it (`method_diagram.py`, which draws from the poses in `method_assets.npz`) |
+
+Training outputs go to `runs/`, job logs to `logs/`, generated clips to `results/`.
+
+## Cluster notes (Great Lakes)
+
+- **One GPU per account, and one-hour jobs backfill far sooner than long ones.** Training
+  is a chain: each job queues its successor with `afterany` *before* it starts training,
+  so the chain survives crashes, timeouts and node failures. Two guards stop runaways.
+- **A chain submitted with `--account` must pass it on**, or the successor falls back to
+  the account in the script. The job scripts do this.
+- **The class storage has a shared limit of about a million files.** When it was 98% full,
+  a checkpoint save failed and the queued successor could not create its log, which ended
+  a chain. Keep environments in `$HOME` and prefer one packed array to thousands of files.
+- **A 16 GB card fits batch 32 for the generator** and batch 8 with 4-step accumulation
+  for the language model.
+- There is no PyTorch module; use the environment.
+
+## Not done
+
+- **Final evaluation on the test splits.** The numbers above are from validation clips
+  and one-off studies, several of them from mid-training checkpoints.
+- **Speed and reach from prompts.** The fix is to feed the dials to the generator directly,
+  as the first version did; that is a fine-tune.
+- **Music.** Sound-shaped noise is the one thing that works, and it roughens the motion. A
+  shift-equivariant generator (relative positions) should make the transfer exact.
+- **Physics.** A ballistic centre-of-mass constraint, to forbid floating while keeping
+  jumps, was designed and never built.
+- **Distribution metrics and a matched diffusion baseline.**
+
+## Related work
+
+Each piece has precedent; the combination is what is ours, and none of the claims below
+has had a proper literature review.
+
+| Piece | Closest prior work |
+|---|---|
+| Per-joint tokens with the skeleton as an input | AnyTop; UniMoGen trains on two of our five datasets |
+| Latent actions learned without labels | Genie, LAPA (video and robots). We found no skeleton-independent version for motion |
+| Keyframes as a training input | CondMDI |
+| Exact keyframes in a flow model | ProjFlow projects at every sampling step, training-free. Ours builds it into the starting noise. The Δ-interpolator predicts a residual over interpolation, deterministically |
+| A language model writing motion tokens | MotionGPT |
+| Noise optimisation | DNO |
+| Music to dance | FACT, EDGE, Bailando, Beat-It, FlowerDance, all trained on paired music. PhaseDance argues, as our bounce measurement suggests, that musicality is periodicity alignment and not beat coincidence |
+
+## Evaluation plan (tentative)
+
+Three questions, each with the baselines that would make its answer mean something.
+"Have" means the script and a first number exist; everything is still to be rerun on
+the **test** splits, which nothing above has touched, with fixed seeds and enough
+clips for confidence intervals (at least 30 sequences per dataset, bootstrap over
+sequences). Motorica is always reported separately, as the unseen skeleton.
+
+### 1. Latent actions to motion
+
+*Do the latent actions carry the motion, on any body, and do keyframes land cleanly?*
+
+| Baseline | What it answers | Status |
 |---|---|---|
-| build motion store | `scripts/build_motion_store.py` | stitches the mirror, verifies vs official |
-| audio features | `scripts/extract_audio.py` | 35-d at 30 fps |
-| per-sequence arrays | `sbatch scripts/prep.sbatch` | FK, floor alignment, contacts |
-| stats + dial quantiles | inside `prep.sbatch` / `restyle_and_launch.sbatch` | prints the dial correlation matrix |
-| train | `sbatch scripts/train.sbatch <run>` | self-chaining, see §8 |
-| samples + HTML | `sbatch scripts/samples.sbatch` | self-contained page with videos |
-| metrics | `sbatch scripts/evaluate.sbatch` | NFE sweep, SLERP, no-audio, controllability |
-| status | `scripts/status.sh <run>` | queue, step count, loss history |
+| No actions (the same model with actions dropped) | How much the actions add | Have |
+| Wrong actions (another clip's) | Whether the *right* actions matter | Have (`transfer.py`) |
+| Same body (read and play on one skeleton) | The ceiling for transfer | Have (`transfer.py`) |
+| Naive retargeting: copy joint rotations by name to the other skeleton | The obvious way to move motion between bodies. It keeps far more detail than 24 bits of actions, so it is the honest upper reference | To write, no training |
+| Model trained with Motorica | What "never seen" costs | Have up to step 252,000 (`runs/sf_all`) |
+| Hand-made codes: cluster the five dials into 64 groups and condition on the cluster | Whether *learned* actions beat designed ones | Needs a stage-1 training, about 31 GPU-hours |
+| Keyframes: interpolation, input-only, overwriting, noise optimisation, bridge | Whether the bridge is worth its fine-tune | Have except interpolation (`keyframes.py`, `train.py` validation) |
+| LaFAN1 benchmark, subject 5 (L2P, L2Q, NPSS at 5/15/30/45-frame gaps) | Comparison with published in-betweeners (Harvey et al., Δ-interpolator) | To write, no training |
 
-### Every file in `scripts/`
+Metrics: joint error with and without actions; share of actions recovered on re-encoding;
+rank correlation of the five dials between source and output; spread across seeds for
+fixed actions (diversity); acceleration relative to real and foot skate (plausibility);
+for keyframes, landing error and seam and whole-clip roughness.
 
-**Library modules** (imported, not run directly):
+### 2. Prompt to motion
 
-| file | what it holds |
-|---|---|
-| `kinematics.py` | the five style dials, the 6 Hz filter, quantile normalisation. **The only file to edit to change the dial set** |
-| `motion.py` | 6D rotation conversions, differentiable FK, foot contacts, the 151-d layout |
-| `smpl_fk.py` | reads the SMPL pickle with a restricted unpickler; rest joints + kinematic tree |
-| `dataset.py` | clip sampling, per-clip canonicalisation, style labelling |
-| `model.py` | the transformer velocity field and its three conditioning paths |
+*Does the motion do what the prompt says?*
 
-**Pipeline stages** (run in this order):
+| Baseline | What it answers | Status |
+|---|---|---|
+| No prompt (prior with the text dropped) | Chance level for every word | Have the bits; hit rates to run |
+| Small transformer prior | What the pretrained language model adds | Have (`baseline_prior.py`) |
+| Oracle actions: read them from a real clip that has the caption | The most the prompt *could* achieve through these latent actions | To run, no training |
+| Retrieval: the nearest training clip with the same caption, its actions played back | Whether a learned prior beats a lookup | To write, no training |
+| Guidance on and off (`--text-guidance`, `--action-guidance`) | Whether control can be bought at sampling time | Have a first look (`prompt_test.sh`) |
+| With and without the planner, on free-form sentences | What the planner contributes | Have a first look |
+| Dials fed directly to the generator | The alternative to routing manner through latent actions | Needs a fine-tune |
 
-| file | stage |
-|---|---|
-| `build_motion_store.py` | stitch the HF mirror into full sequences, verify against the official 411 |
-| `extract_audio.py` | 60 wav tracks → 35-d features at 30 fps |
-| `build_dataset.py` | FK, floor alignment, contacts → per-sequence arrays |
-| `compute_stats.py` | normalisation stats + per-dial quantile tables + dial correlation matrix |
-| `train.py` | the training loop, resumable |
-| `generate_samples.py` | held-out samples, music swap, per-dial sweeps |
-| `render_html.py` | skeleton videos → one self-contained HTML page |
-| `evaluate.py` | NFE sweep, SLERP baseline, no-audio ablation, all metrics |
-| `controllability.py` | per-dial response, gain, leakage vs the data prior |
+Metrics: for each dial, sweep its four words over several genres and seeds and report the
+hit rate (measured word equals asked word) and the rank correlation between the level
+asked for and the percentile measured; accuracy of the "what" (genre or action) under a
+classifier trained on real windows; bits per action; spread across seeds. Prompts are the
+captions of held-out windows, so each has a real clip to compare against. External
+text-to-motion models are trained on a different vocabulary and are out of scope.
 
-**Checks and one-off analyses** (safe to run any time, nothing depends on them):
+### 3. Does the music affect the motion?
 
-| file | what it answers |
-|---|---|
-| `check_model.py` | do shapes, masking and gradients work before spending a GPU job |
-| `check_audio_align.py` | is the audio zero-offset to the motion (yes, 0.999) |
-| `spectral_analysis.py` | where motion energy and jitter sit in frequency — produces §5's tables |
+*Does the motion follow the track it was given, and not another one?*
 
-**Job scripts**: `prep.sbatch`, `restyle_and_launch.sbatch`, `train.sbatch`,
-`samples.sbatch`, `evaluate.sbatch`, plus `status.sh`. Note `.gitignore` excludes
-`*.sbatch`, so these are **not in version control** — `train.sbatch` in particular
-holds the crash-resilient chaining logic described in §8.
+| Condition | What it answers | Status |
+|---|---|---|
+| Real dance on its own track and on another | The ceiling, and how much the measure can show at all | Have |
+| Ordinary noise (no music) | The floor | Have |
+| Sound-shaped noise at 10/20/30%, beat phase only and all features | Dose and response | Have (`music.py noise`) |
+| Wrong track shaping the noise | Whether it is *this* track that the motion follows | Have |
+| Real motion delayed to fit a wrong track | Whether the measure can be gamed. It exposed the optimisation result as an artefact | Have (`music.py steer`) |
+| Trained audio input; noise optimisation | The approaches that did not work | Have (`music.py adapter`, `steer`) |
+| Post-hoc retiming: warp the finished motion so its beats meet the music's | The classical alternative to conditioning | To write, no training |
+| A published music-to-dance model (EDGE) on AIST++ test | Where a trained model sits on the same measures | Optional; needs their code and weights |
 
-### Artifacts
-
-| path | what it is |
-|---|---|
-| `results/rhythmflow_style5.html` | **current** qualitative page, 3.7 MB, self-contained — `scp` and open |
-| `results/eval_style5.npz` | the metrics table from `evaluate.py` |
-| `results/samples_style5.npz` | generated + ground-truth joints for the 36 sample clips |
-| `results/baseline_1dial.html` | the earlier single-scalar model, kept for comparison |
-| `runs/style5/last.pt` | **the model**, step 200000, EMA weights included |
-| `runs/main/last.pt` | the 1-scalar baseline, also 200000 steps |
-
----
-
-## 8. Cluster notes (Great Lakes)
-
-These shaped the design and are easy to rediscover painfully.
-
-- **1 GPU per user, 8 h max wall time** (`sacctmgr show assoc user=$USER`).
-  Training must checkpoint and resume; it cannot be one long run.
-- **Short jobs backfill dramatically better.** A 1 h request started immediately
-  while 2 h and 8 h requests waited 2.5 h — and 8 h bought no worse position than
-  2 h. Resource size matters too: 8 CPU / 64 GB / 2 h queued 3 hours behind
-  4 CPU / 24 GB / 1 h.
-- **`spgpu2` rejects the class account** (restricted to owned accounts). `spgpu`
-  had 409 queued jobs; the V100 `gpu` partition was free. Test with
-  `sbatch --test-only`.
-- **No PyTorch module exists** — only `tensorflow/2.7.0`. Use a venv.
-- **`train.sbatch` queues its successor with `afterany` *before* training starts**,
-  so the chain survives crashes, OOM, node failure and timeouts. This earned its
-  keep: in the 5-dial run **15 of 21 chunks ended in TIMEOUT** and it still
-  reached 200 k steps. An `afterok` resubmit would have died at chunk 1.
-  Two guards stop runaways: a job starting at the step target exits without a
-  successor, and a job finding no progress since the previous job stops the chain.
-- The timeouts come from the in-job budget timer starting *after* setup, so later
-  chunks overran their wall limit. Loss was capped at <2000 steps per incident by
-  periodic checkpointing. **Fix:** base the budget on Slurm's job start time, and
-  stop writing optimiser state on every save.
-- Do not run preprocessing on the login node; it crawled at load 22.
-
----
-
-## 9. What is missing
-
-- **No FID / diversity metrics.** Distributional realism is unmeasured; only
-  endpoint accuracy, beat alignment, jitter and skate are. Note EDGE argues
-  FID_k/FID_g are unreliable on AIST++; its PFC metric is cheaper and speaks
-  directly to foot skate.
-- **Controllability has not been re-measured at guidance 1.0.** The dial numbers
-  in §2 are at guidance 2.0, which the grid shows is the wrong setting for motion
-  quality. Dropping to 1.0 removes the guidance amplification the dials rely on,
-  so there is likely an accuracy/control trade-off here and it is unmeasured.
-  Measure gain and leakage at both settings before quoting either.
-- **No matched diffusion baseline.** The flow-vs-diffusion efficiency claim in the
-  related-work draft is not tested. Scope the claim to "flow matching at varying
-  NFE" or train a diffusion model with the identical backbone (~15 GPU-hours).
-- **Controllability needs more samples** — currently 1 base clip, 1 seed per
-  level, Spearman over 5 points.
-- ~~NFE sweep confounded with guidance~~ — **resolved**, see the grid in §2.
-- **No from-scratch no-audio model.** Lower priority than it looks: the
-  mismatched-track test in §2 is sharper, free, and already run. The CFG-null
-  ablation is also what EDGE does.
-- ~~Jitter unfixed~~ — **largely resolved** by an 8 Hz output filter (§2), which
-  costs nothing and does not move endpoint error. Penalising high-frequency power
-  during training remains the principled fix if the filter is considered a cheat;
-  the filter's defence is that ground truth keeps 99.98% of its power below 6 Hz,
-  and both rows are always reported.
-- **Skeleton rendering only**, no mesh, so subtle quality is hard to judge.
-
-## 10. Honest novelty assessment
-
-**Standard, do not claim:** attribute conditioning with classifier-free guidance;
-LMA-inspired kinematic features; SPARC/LDLJ as smoothness measures; zero-phase
-Butterworth filtering of mocap; genre-conditioned music-to-dance generation.
-
-**Defensible, stated carefully:** continuous, interpretable, multi-dimensional
-kinematic dials for *music-conditioned in-betweening* appear not to have been
-reported (phrase as "to our knowledge", and search again before submitting); and
-the finding that generator jitter sits ~30 dB above the ground-truth noise floor
-and corrupts unfiltered energy-style metrics, with band-limiting recovering
-control the naive metric hides. The second is the most likely to be genuinely new
-and is a useful caution for anyone evaluating "energy" in generated motion.
-
-**Do not overclaim:** that the dials are LMA Effort factors (they are proxies);
-that the dials are disentangled (they are correlated in data up to rho 0.48, and
-should be); that keyframe conditioning in flow matching is new (MotionLab 2025
-does rectified flow with sparse keyframes — read it before writing the related
-work); or that the model controls style independently of music.
+Metrics: bounce, foot and whole-body locking to the given track against another, per
+sequence; share of bounce power at the track's tempo; correlation between the music's and
+the motion's self-similarity; the standard beat alignment score with beat density beside it,
+for comparison with the literature only; and the cost in acceleration, bounce size and
+actions kept. Use AIST++ test, FineDance street styles (classical shows no beat-locking in
+the real data) and Motorica. Because every number here can be moved by small phase shifts,
+the final check is to watch clips with their audio; `render.py` makes silent GIFs, so that
+needs an audio mux.
