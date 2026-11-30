@@ -53,8 +53,81 @@ prompt ──(planner, optional)──► one caption per 2 s ──(language mo
 
 Longer clips are chained: the last 4 frames of one window are the exact first frames of
 the next, so windows join without blending.
+## Final Test Evaluation
 
-## Results
+The baseline evaluations and inference-time ablation studies were conducted using the shipped pretrained checkpoints, without additional model training. The evaluation covers 139 test sequences across five datasets.
+
+The complete experimental results, confidence intervals, evaluation protocols, and limitations are available in [FINAL_EVALUATION_SUMMARY.md](FINAL_EVALUATION_SUMMARY.md).
+
+### Latent Action Reconstruction
+
+Mean joint error (cm), lower is better.
+
+| Dataset | Correct actions | Wrong actions | No actions |
+|---|---:|---:|---:|
+| AIST++ | **19.80** | 38.97 | 34.02 |
+| FineDance | **18.15** | 34.73 | 28.49 |
+| Motorica | **20.30** | 37.47 | 32.58 |
+| LaFAN1 | **27.16** | 124.17 | 97.98 |
+| 100STYLE | **15.62** | 84.61 | 70.97 |
+
+Reference latent actions consistently improve motion reconstruction across all five datasets. Cross-skeleton experiments also demonstrate the transfer of kinematic attributes, particularly travel and body height.
+
+### Keyframe In-betweening
+
+LaFAN1 Subject 5 benchmark, L2P (lower is better).
+
+| Gap (frames) | Zero velocity | SLERP | RhythmFlow |
+|---|---:|---:|---:|
+| 5 | 1.523 | 0.373 | **0.350** |
+| 15 | 3.694 | 1.249 | **0.814** |
+| 30 | 6.600 | 2.316 | **1.522** |
+| 45 | 9.329 | 3.447 | **2.297** |
+
+The keyframe bridge achieves zero landing error and improves reconstruction compared with SLERP, particularly for longer gaps. The evaluation report documents the benchmark protocol and context differences.
+
+### Prompt Conditioning
+
+Attribute hit rate (%), higher is better.
+
+| Attribute | No text | Phi + text | Oracle actions |
+|---|---:|---:|---:|
+| Energy | 31.7 | 49.7 | 45.3 |
+| Travel | 23.6 | 69.6 | 72.2 |
+| Level | 13.8 | 33.7 | 35.7 |
+| Reach | 36.6 | 37.5 | 40.8 |
+| Upper/lower | 30.6 | 40.8 | 39.6 |
+
+Text conditioning substantially improves travel, energy, and level control. The oracle-action comparison suggests that limitations in the latent representation and generator may contribute to the remaining control errors.
+
+### Music Conditioning
+
+Beat-shaped noise produces track-specific changes in bounce synchronization without additional training.
+
+| Dataset | Mixing coefficient | Bounce specificity | Acceleration vs. real |
+|---|---:|---:|---:|
+| AIST++ | 0.3 | 0.30 | 2.85x |
+| FineDance (street) | 0.2 | 0.41 | 1.08x |
+| Motorica | 0.2 | 0.61 | 1.25x |
+
+Stronger beat conditioning generally improves bounce synchronization while increasing motion roughness. These results do not establish full-body synchronization or improved naturalness.
+
+### Evaluation Scripts
+
+- [Motion generation and keyframes](experiments/eval_motion.py)
+- [Prompt conditioning](experiments/eval_prompt.py)
+- [Music conditioning](experiments/eval_beats.py)
+- [Statistical analysis](experiments/eval_summary.py)
+- [Great Lakes evaluation job](experiments/eval_job.sh)
+
+### Evaluation Limitations
+
+The main test-set comparisons have been completed. Text-only retrieval, Motorica preprocessing provenance, wrong-action donor sensitivity, and matched keyframe sampler comparisons require further verification.
+
+The generator and language prior were configured to exclude Motorica from training, but complete preprocessing isolation has not yet been established.
+
+The following historical results were obtained using earlier checkpoints or evaluation protocols and should be interpreted separately.
+## Historical Results
 
 All numbers are on held-out clips. Motorica is held out of training completely: its
 skeleton, dancers and music are unseen.
@@ -331,8 +404,8 @@ Training outputs go to `runs/`, job logs to `logs/`, generated clips to `results
 
 ## Not done
 
-- **Final evaluation on the test splits.** The numbers above are from validation clips
-  and one-off studies, several of them from mid-training checkpoints.
+- **Evaluation refinements.** Text-only retrieval, Motorica preprocessing provenance,
+  donor selection sensitivity, matched sampler comparisons, and audio preview timing.
 - **Speed and reach from prompts.** The fix is to feed the dials to the generator directly,
   as the first version did; that is a fine-tune.
 - **Music.** Sound-shaped noise is the one thing that works, and it roughens the motion. A
@@ -356,13 +429,11 @@ has had a proper literature review.
 | Noise optimisation | DNO |
 | Music to dance | FACT, EDGE, Bailando, Beat-It, FlowerDance, all trained on paired music. PhaseDance argues, as our bounce measurement suggests, that musicality is periodicity alignment and not beat coincidence |
 
-## Evaluation plan (tentative)
+## Original Evaluation Plan (Historical)
 
-Three questions, each with the baselines that would make its answer mean something.
-"Have" means the script and a first number exist; everything is still to be rerun on
-the **test** splits, which nothing above has touched, with fixed seeds and enough
-clips for confidence intervals (at least 30 sequences per dataset, bootstrap over
-sequences). Motorica is always reported separately, as the unseen skeleton.
+The following section records the original experimental plan.
+For current completion status and quantitative results, see
+[FINAL_EVALUATION_SUMMARY.md](FINAL_EVALUATION_SUMMARY.md).
 
 ### 1. Latent actions to motion
 
