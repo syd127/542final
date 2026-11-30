@@ -494,14 +494,15 @@ def snap_what(parts, dances, styles):
 
 
 class Planner:
-    def __init__(self, model_dir=MODEL, device=None):
+    def __init__(self, model_dir=MODEL, device=None,
+                 index_path="data/processed/unified/packed/index.json"):
         from transformers import AutoModelForCausalLM, AutoTokenizer
         self.dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.tok = AutoTokenizer.from_pretrained(model_dir)
         self.lm = AutoModelForCausalLM.from_pretrained(
             model_dir, dtype=torch.float16 if self.dev == "cuda" else torch.float32
         ).to(self.dev).eval()
-        self.whats, self.styles, self.dances = vocabulary()
+        self.whats, self.styles, self.dances = vocabulary(index_path)
         dances = self.dances
         self.manner = {p: k for k, v in kin.MANNER.items() for p in v}
         self.system = system_prompt(self.styles, dances)

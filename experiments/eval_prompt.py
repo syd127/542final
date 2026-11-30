@@ -1,0 +1,359 @@
+"""Paired caption adherence, latent-action priors and inference-only prompt ablations."""
+from collections import defaultdict
+import csv
+import math
+from pathlib import Path
+import sys
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from eval_common import (CLIP, Evaluation, batches, dial_fields, digest, noise_for,
+                         parser, sample, sequence_ids, windows, write_rows)
+from generate import ids_to_codes
+import kinematics as kin
+import language as lang
+from transfer import dials
+
+
+def audio_locations(root):
+    lang.MUSIC.update(
+        aistpp=str(root / "audio_30fps"), finedance=str(root / "unified/audio/finedance"),
+        motorica=str(root / "unified/audio/motorica"))
+
+
+def phrase(store, seq):
+    entry = store.seqs[seq]
+    return kin.label_phrase(entry["dataset"], entry["label"], entry["name"])
+
+
+class Captions:
+    def __init__(self, ev, prior):
+        self.ev = ev
+        self.data = lang.Windows(ev.args.data, ev.args.codes, ev.args.split, train=False)
+        self.data.audio_stats = prior["audio_stats"]
+        measured = np.load(Path(ev.args.data) / "packed/dials.npz")
+        self.raw = measured["raw"]
+        self.quantiles = measured["quantiles"]
+        self.index = {(int(s), int(t)): i for i, (s, t) in enumerate(zip(self.data.seq, self.data.start))}
+        cfg = set(prior["args"].get("exclude", ()))
+        phrases = np.array([phrase(ev.store, s) for s in range(len(ev.store.seqs))])
+        train_seqs = np.array([e["split"] == "train" and e["dataset"] not in cfg for e in ev.store.seqs])
+        eligible = train_seqs[self.data.seq]
+        self.level = {}
+        level = kin.NAMES.index("level")
+        self.data.pct[:, level] = kin.percentile(self.raw, self.quantiles)[:, level]
+        for ds in np.unique(self.data.ds):
+            mask = self.data.ds == ds
+            ref = np.sort(self.raw[mask & eligible, level])
+            if len(ref):
+                self.level[ds] = ref
+                self.data.pct[mask, level] = np.searchsorted(ref, self.raw[mask, level]) / len(ref)
+        self.train = np.flatnonzero(eligible)
+        self.bins = np.searchsorted(kin.EDGES, self.data.pct)
+        self.by_phrase = {}
+        for word in np.unique(phrases[train_seqs]):
+            self.by_phrase[word] = self.train[phrases[self.data.seq[self.train]] == word]
+        # A train-only centroid lookup reports coverage for exact 'what' labels.
+        self.centroid_names = sorted(self.by_phrase)
+        self.centroids = np.array([self.data.pct[self.by_phrase[key]].mean(0) for key in self.centroid_names])
+
+    def percentile(self, raw, dataset):
+        pct = kin.percentile(np.array(raw), self.quantiles).clip(0, 1)
+        if dataset in self.level:
+            k = kin.NAMES.index("level")
+            ref = self.level[dataset]
+            pct[k] = np.searchsorted(ref, raw[k]) / len(ref)
+        return pct
+
+    def retrieve(self, row):
+        word = phrase(self.ev.store, self.data.seq[row])
+        pool = self.by_phrase.get(word)
+        tier = "same_what"
+        if pool is not None:
+            exact = pool[(self.bins[pool] == self.bins[row]).all(1)]
+            if len(exact):
+                pool, tier = exact, "exact_caption"
+        else:
+            pool = self.train[self.data.ds[self.train] == self.data.ds[row]]
+            if len(pool):
+                tier = "same_dataset"
+            else:
+                pool, tier = self.train, "pooled_train"
+        q = self.data.pct[row]
+        donor = int(pool[np.argmin(((self.data.pct[pool] - q) ** 2).sum(1))])
+        return donor, tier
+
+    def inputs(self, rows):
+        items = []
+        for r in rows:
+            seq = int(self.data.seq[r])
+            a = self.data.audio(self.ev.store.seqs[seq], int(self.data.start[r]))
+            m, s = self.data.audio_stats
+            prev = int(self.data.prev[r])
+            items.append(dict(
+                text=self.data.text(r), has_audio=torch.tensor(a is not None),
+                audio=torch.from_numpy(((a - m) / s).astype(np.float32) if a is not None
+                                       else np.zeros((CLIP, lang.AUDIO_DIM), np.float32)),
+                has_prev=torch.tensor(prev >= 0),
+                prev=torch.from_numpy(self.data.codes[prev] if prev >= 0 else np.zeros(4, np.int64)),
+                codes=torch.from_numpy(self.data.codes[r])))
+        return lang.to_dev(lang.collate(items), self.ev.device)
+
+
+def mask_for(texts, device, flags):
+    return torch.tensor(flags, dtype=torch.bool, device=device).expand(len(texts), 3)
+
+
+@torch.no_grad()
+def tokens(lm, text, context, flags, seed, items, guidance=1.):
+    device = context["prev"].device
+    use = mask_for(text, device, flags)
+    no_text = use.clone()
+    no_text[:, 0] = False
+    inputs = torch.full((len(text), 4), lang.N_CODES, dtype=torch.long, device=device)
+    out = torch.empty_like(inputs)
+    draws = np.stack([np.random.default_rng([seed, int(s), int(t)]).random(4) for s, t in items])
+    draws = torch.as_tensor(draws, device=device)
+    for i in range(4):
+        logits = lm(text, context, use, inputs)[:, i]
+        if guidance != 1.:
+            blind = lm(text, context, no_text, inputs)[:, i]
+            logits = blind + guidance * (logits - blind)
+        cdf = logits.float().softmax(-1).cumsum(-1)
+        out[:, i] = (draws[:, i, None] > cdf).sum(1).clamp(max=lang.N_CODES - 1)
+        if i < 3:
+            inputs[:, i + 1] = out[:, i]
+    return out
+
+
+def emit(ev, captions, rows, requests, name, seed, x, batch, ids=None, extras=None):
+    raw = dials(ev.decode(x, batch), batch, ev.store.vocab)
+    for i, (request, dial) in enumerate(zip(requests, raw)):
+        item = request["item"]
+        row = ev.row(item, name, seed)
+        percentile = captions.percentile(dial, row["dataset"])
+        actual = dict(kin.manner_phrases(percentile))
+        expected = {k: word for k, levels in kin.MANNER.items() for word in levels
+                    if word in request["expected"].split(", ")}
+        what = request["expected"].split(", ")[0] if request["suite"] == "planner" else phrase(ev.store, item[0])
+        row.update(suite=request["suite"], caption=request["caption"], expected=request["expected"],
+                   source_what=what, **dial_fields("raw", dial), **dial_fields("pct", percentile))
+        for k, word in expected.items():
+            row[f"hit_{k}"] = int(actual.get(k) == word)
+            row[f"asked_{k}"] = kin.MANNER[k].index(word)
+        supported = what in captions.by_phrase
+        row["what_supported"] = int(supported)
+        if supported:
+            predicted = captions.centroid_names[np.argmin(((captions.centroids - percentile) ** 2).sum(1))]
+            row.update(what_predicted=predicted, what_centroid_hit=int(predicted == what))
+        if ids is not None:
+            row["codes"] = " ".join(map(str, ids[i].tolist()))
+        if extras:
+            row.update(extras[i])
+        rows.append(row)
+
+
+def run_captions(ev, captions, lm, selected):
+    rows, bits = [], []
+    data = captions.data
+    settings = {
+        "text_only": (1, 0, 0), "no_text": (0, 0, 0), "music_only": (0, 1, 0),
+        "previous_only": (0, 0, 1), "text_previous": (1, 0, 1), "all": (1, 1, 1),
+    }
+    for dataset, entries in selected.items():
+        for items in batches(entries, ev.args.batch_size):
+            meas_rows = [captions.index[k] for k in items]
+            requests = [dict(item=item, caption=data.text(r), expected=data.text(r), suite="caption")
+                        for item, r in zip(items, meas_rows)]
+            context = captions.inputs(meas_rows)
+            text = context["text"]
+            act = context["codes"]
+            target = ev.batch(items)
+            emit(ev, captions, rows, requests, "real", -1, target["x"], target, act)
+            retrieved = [captions.retrieve(r) for r in meas_rows]
+            lookup = torch.as_tensor(np.stack([data.codes[r] for r, _ in retrieved]), device=ev.device)
+            extras = [dict(retrieval_tier=tier, donor_sequence_id=int(data.seq[r]), donor_start=int(data.start[r]))
+                      for r, tier in retrieved]
+            start = torch.full_like(act[:, :1], lang.N_CODES)
+            teacher = torch.cat((start, act[:, :-1]), 1)
+            with ev.amp():
+                for label, flags in settings.items():
+                    logits = lm(text, context, mask_for(text, ev.device, flags), teacher)
+                    loss = F.cross_entropy(logits.flatten(0, 1), act.flatten(), reduction="none")
+                    values = (loss.reshape(-1, 4).mean(1) / math.log(2)).tolist()
+                    for i, item in enumerate(items):
+                        bits.append(ev.row(item, label, -1) | dict(
+                            bits_per_action=values[i], has_music=int(context["has_audio"][i]),
+                            has_previous=int(context["has_prev"][i])))
+                for seed in ev.args.seeds:
+                    no = tokens(lm, text, context, (0, 0, 0), seed, items)
+                    yes = tokens(lm, text, context, (1, 0, 0), seed, items)
+                    variants = [("phi_no_text", no, 1, None), ("phi_text", yes, 1, None),
+                                ("oracle", act, 1, None), ("retrieval", lookup, 1, extras)]
+                    if seed == ev.args.seeds[0]:
+                        guided = tokens(lm, text, context, (1, 0, 0), seed, items, guidance=3.)
+                        variants += [("text_guidance_3", guided, 1, None),
+                                     ("action_guidance_2.5", yes, 2.5, None),
+                                     ("both_guidance", guided, 2.5, None)]
+                    eps = noise_for(target, items, seed)
+                    for label, codes, strength, extra in variants:
+                        x = sample(ev, target, ids_to_codes(ev.model.encoder.fsq, codes), eps, guidance=strength)
+                        emit(ev, captions, rows, requests, label, seed, x, target, codes, extra)
+        print(f"prompt: {dataset} {len(entries)} paired captions", flush=True)
+        ev.save("prompt", rows)
+        ev.save("prior_bits", bits)
+
+
+def sweep_requests(ev, selected):
+    plans = []
+    selected_phrases = set()
+    for dataset, items in selected.items():
+        picked = 0
+        for item in items:
+            what = phrase(ev.store, item[0])
+            if what in selected_phrases:
+                continue
+            selected_phrases.add(what)
+            for phrases in kin.MANNER.values():
+                for word in phrases:
+                    text = f"{what}, {word}"
+                    plans.append(dict(item=item, caption=text, expected=text, suite="sweep"))
+            picked += 1
+            if picked == 2:
+                break
+    return plans
+
+
+PLANNER_CASES = [
+    ("aistpp", "start a house dance without leaving your spot, then cover a lot of ground",
+     ("house dance, staying in one spot", "house dance, covering a lot of ground")),
+    ("lafan1", "start walking very low to the ground, then keep walking tall and upright",
+     ("walking, very low to the ground", "walking, tall and upright")),
+]
+
+
+def planner_requests(ev, selected):
+    if ev.args.no_planner:
+        return []
+    # Planner uses the repository's trained phrase vocabulary on the supplied index.
+    planner = lang.Planner(model_dir=ev.args.phi, device=ev.device.type,
+                           index_path=str(Path(ev.args.data) / "packed/index.json"))
+    requests = []
+    for dataset, raw, expected in PLANNER_CASES:
+        items = selected[dataset]
+        if not items:
+            continue
+        planned, _ = planner.plan(raw, len(expected))
+        for i, caption in enumerate(expected):
+            item = items[min(i, len(items) - 1)]
+            requests.append(dict(item=item, caption=raw, expected=caption, suite="planner", condition="direct"))
+            requests.append(dict(item=item, caption=planned[i] if i < len(planned) else raw,
+                                 expected=caption, suite="planner", condition="planned",
+                                 planner_fallback=int(i >= len(planned))))
+    return requests
+
+
+def run_sweeps(ev, captions, lm, requests, name):
+    rows = []
+    for portion in batches(requests, ev.args.batch_size):
+        items = [r["item"] for r in portion]
+        text = [r["caption"] for r in portion]
+        meas = [captions.index[k] for k in items]
+        context = captions.inputs(meas)
+        target = ev.batch(items)
+        for seed in ev.args.seeds:
+            with ev.amp():
+                ids = tokens(lm, text, context, (1, 0, 0), seed, items)
+            out = sample(ev, target, ids_to_codes(ev.model.encoder.fsq, ids),
+                         noise_for(target, items, seed))
+            offset = len(rows)
+            emit(ev, captions, rows, portion, name, seed, out, target, ids)
+            for row, request in zip(rows[offset:], portion):
+                if "condition" in request:
+                    row["condition"] = request["condition"]
+                    row["planner_fallback"] = request.get("planner_fallback", 0)
+    ev.save(name, rows)
+
+
+def refresh_retrieval(ev, captions):
+    """Refresh changed retrieval donors from an existing paired prompt run."""
+    path = ev.args.out / "prompt.csv"
+    with path.open() as handle:
+        original = list(csv.DictReader(handle))
+    data = captions.data
+    cached = {}
+    pending = defaultdict(list)
+    keep = []
+    for row in original:
+        if row["condition"] != "retrieval":
+            keep.append(row)
+            continue
+        item = int(row["sequence_id"]), int(row["start"])
+        if item not in cached:
+            cached[item] = captions.retrieve(captions.index[item])
+        donor, tier = cached[item]
+        new = dict(retrieval_tier=tier, donor_sequence_id=int(data.seq[donor]), donor_start=int(data.start[donor]))
+        if (new["donor_sequence_id"] == int(row["donor_sequence_id"])
+                and new["donor_start"] == int(row["donor_start"])):
+            keep.append(row | new)
+            continue
+        request = dict(item=item, caption=row["caption"], expected=row["expected"], suite=row["suite"])
+        pending[int(row["seed"])].append((request, donor, new))
+    refreshed = []
+    for seed, changes in pending.items():
+        for portion in batches(changes, ev.args.batch_size):
+            requests, donors, extras = zip(*portion)
+            items = [request["item"] for request in requests]
+            batch = ev.batch(items)
+            ids = torch.as_tensor(data.codes[list(donors)], device=ev.device)
+            with ev.amp():
+                x = sample(ev, batch, ids_to_codes(ev.model.encoder.fsq, ids), noise_for(batch, items, seed))
+                emit(ev, captions, refreshed, requests, "retrieval", seed, x, batch, ids, extras)
+    write_rows(path, keep + refreshed)
+    print(f"refreshed {len(refreshed)} retrieval rows in {path}", flush=True)
+
+
+@torch.no_grad()
+def main():
+    p = parser(__doc__)
+    p.add_argument("--prior", default="weights/prior.pt")
+    p.add_argument("--phi", default=lang.MODEL)
+    p.add_argument("--codes", default="bridge_loo")
+    p.add_argument("--no-planner", action="store_true")
+    p.add_argument("--no-sweep", action="store_true")
+    p.add_argument("--refresh-retrieval", action="store_true")
+    args = p.parse_args()
+    audio_locations(Path(args.data).parent)
+    ev = Evaluation(args)
+    s = torch.load(args.prior, map_location="cpu", weights_only=False)
+    if s["args"]["codes"] != args.codes:
+        raise ValueError("prior and packed action codes must use the same tag")
+    ev.metadata["prior_step"] = s["step"]
+    ev.metadata["prior_sha256"] = digest(args.prior)
+    ev.metadata["motorica_level"] = "pooled percentile table; per-dataset training windows for seen skeletons"
+    captions = Captions(ev, s)
+    if args.refresh_retrieval:
+        refresh_retrieval(ev, captions)
+        return
+    selected = {k: windows(ev.store, v, args.windows) for k, v in sequence_ids(
+        ev.store, args.split, args.max_seqs)}
+    plans = planner_requests(ev, selected)
+    torch.cuda.empty_cache()
+    rank = s["args"]["rank"]
+    lm = lang.ActionLM(args.phi, r=rank, alpha=2 * rank, half=ev.device.type == "cuda").to(ev.device).eval()
+    state = lm.load_state_dict(s["model"], strict=False)
+    missing_adapters = set(state.missing_keys) & set(lm.trainable())
+    if state.unexpected_keys or missing_adapters:
+        raise RuntimeError(f"Phi checkpoint mismatch: {state.unexpected_keys}, {sorted(missing_adapters)}")
+    run_captions(ev, captions, lm, selected)
+    if not args.no_sweep:
+        run_sweeps(ev, captions, lm, sweep_requests(ev, selected), "dial_sweep")
+    if plans:
+        run_sweeps(ev, captions, lm, plans, "planner")
+
+
+if __name__ == "__main__":
+    main()

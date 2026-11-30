@@ -66,7 +66,7 @@ def velocity(model, x, t, sk, codes, obs, kf, amp):
 
 
 def run(model, batch, stats, kf, method, steps, codes=None, amp=True,
-        guide_iters=8, guide_lr=0.02, dno_iters=40, dno_lr=0.05):
+        guide_iters=8, guide_lr=0.02, dno_iters=40, dno_lr=0.05, noise=None):
     """Sample one batch with the chosen enforcement method. Returns tokens [B,T,J,9]."""
     x1 = batch["x"]
     sk = {k: batch[k] for k in SK_KEYS}
@@ -76,7 +76,7 @@ def run(model, batch, stats, kf, method, steps, codes=None, amp=True,
     pin_mask = kf[:, :, None, None] > 0.5
     with torch.no_grad():
         j_key = decode(x1, stats, batch["offsets"], batch["parents"])
-    x0 = torch.randn_like(x1) * fm
+    x0 = (torch.randn_like(x1) if noise is None else noise) * fm
 
     def integrate(x0, pin, guide, grad_through=False):
         x = x0
