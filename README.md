@@ -57,7 +57,7 @@ the next, so windows join without blending.
 
 The baseline evaluations and inference-time ablation studies were conducted using the shipped pretrained checkpoints, without additional model training. The evaluation covers 139 test sequences across five datasets.
 
-Published tables below describe the archived inference run 67022732. The [final evaluation summary](FINAL_EVALUATION_SUMMARY.md) documents the CPU corrections, recomputed tables, and exact commands for pending inference. The [provenance audit](EVALUATION_PROVENANCE.md) records which calibration steps can be reproduced.
+The tables in this section describe archived inference run 67022732. The [final evaluation summary](FINAL_EVALUATION_SUMMARY.md) reports the corrected results from targeted run 2811 separately. The [provenance audit](EVALUATION_PROVENANCE.md) records which calibration steps can be reproduced.
 
 ### Latent Action Reconstruction
 
@@ -120,12 +120,15 @@ Stronger beat conditioning generally improves bounce synchronization while incre
 - [Statistical analysis](experiments/eval_summary.py)
 - [Great Lakes evaluation job](experiments/eval_job.sh)
 
-### CPU Corrections and Remaining Evaluation
+## Final Targeted Test Evaluation
+
+The [release tables and figures](docs/evaluation/README.md) summarize the corrected test evaluation from job 2811. The archived tables above retain their original protocols.
 
 - **Verified and recomputed.** Replayed packed normalization and prior audio statistics, audited donor reuse, recomputed paired music effects and handcrafted distribution metrics, and rendered six frame-exact 30 fps previews.
 - **Implemented and CPU-verified.** Caption-only retrieval, seeded cross-sequence action donors and target exclusions, tempo-matched audio planning, and checkpoint–sampler compatibility checks.
-- **Pending inference.** Caption-only retrieval and both corrected donor protocols have assignment manifests. Their new motion outcomes are pending. The archived retrieval baseline is named `retrieval_gt_dial` because it accessed continuous ground-truth dials.
-- **Blocked or future work.** A matched Stage 1 Gaussian sampler comparison requires its original checkpoint. Test-wide spectral metrics require generated trajectories or an inference export. Learned-feature FID/FMD requires an appropriate pretrained evaluation encoder and matching trajectories.
+- **Verified GPU inference.** Job 2811 completed 417 caption-only retrieval windows, 2,502 wrong-action windows, 2,702 transfer rows, 1,250 music rows, and 1,668 correct/none spectral fidelity rows with 1,112 associated diversity rows. The new paired tables include sequence-clustered intervals and an AIST++ own-track analysis. The archived retrieval baseline retains the name `retrieval_gt_dial` because it accessed continuous ground-truth dials.
+- **Targeted findings.** Correct actions reduced joint error versus every wrong-donor and no-action control at the dataset level. Wrong-versus-correct spectral intervals included zero on AIST++ and Motorica. Caption-only retrieval scored 45.0% on reach versus 37.5% for archived Phi text, with a paired difference of 7.4 percentage points [2.3, 12.6]. The other four dial intervals included zero. At mix 0.2, matched-track crossover effects favored own-track conditioning on FineDance and Motorica. The AIST++ result was sensitive to cluster choice. Absolute acceleration increased versus ordinary noise in all three music datasets.
+- **Blocked or future work.** Matched Stage 1 Gaussian samplers require a verified Stage 1 EMA checkpoint. Learned-feature FID/FMD requires an appropriate pretrained evaluation encoder and matching trajectories. Perceptual musicality has no blind evaluation.
 - **Motorica scope.** Both checkpoint argument sets exclude Motorica. Exact CPU replay establishes Motorica participation in packed normalization, and replay supports its participation in packed dial quantiles. The original bridge-curve fit scope is unresolved. Use the recorded training exclusion rather than claiming full preprocessing isolation.
 
 ## Historical Results
@@ -404,11 +407,11 @@ Training outputs go to `runs/`, job logs to `logs/`, generated clips to `results
 
 ## Not done
 
-- **Pending inference.** Run the caption-only and donor-controlled comparisons described in the final evaluation summary. A verified Stage 1 checkpoint is needed for the matched sampler comparison.
+- **Pending inference.** The matched sampler comparison requires a verified Stage 1 EMA checkpoint.
 - **Speed and reach from prompts.** The fix is to feed the dials to the generator directly,
   as the first version did; that is a fine-tune.
 - **Music.** Sound-shaped noise is the one thing that works, and it roughens the motion. A
-  shift-equivariant generator (relative positions) should make the transfer exact.
+  shift-equivariant generator (relative positions) is a future architecture to test.
 - **Physics.** A ballistic centre-of-mass constraint, to forbid floating while keeping
   jumps, was designed and never built.
 - **Distribution metrics and a matched diffusion baseline.**
