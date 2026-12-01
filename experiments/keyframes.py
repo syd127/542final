@@ -140,7 +140,12 @@ def main():
                     help="ref reads latent actions from the real clip; none is the honest setting")
     ap.add_argument("--dno-iters", type=int, default=40)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--gaussian-diagnostic", action="store_true")
     args = ap.parse_args()
+    checkpoint = torch.load(args.ckpt, map_location="cpu", weights_only=False)
+    if (checkpoint["args"].get("bridge") or "bridge_curve" in checkpoint) and not args.gaussian_diagnostic:
+        ap.error("Gaussian samplers on a bridge checkpoint require --gaussian-diagnostic")
+    del checkpoint
 
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     store = Store(args.data)

@@ -53,11 +53,11 @@ prompt ──(planner, optional)──► one caption per 2 s ──(language mo
 
 Longer clips are chained: the last 4 frames of one window are the exact first frames of
 the next, so windows join without blending.
-## Final Test Evaluation
+## Archived Test Evaluation with CPU Corrections
 
 The baseline evaluations and inference-time ablation studies were conducted using the shipped pretrained checkpoints, without additional model training. The evaluation covers 139 test sequences across five datasets.
 
-The complete experimental results, confidence intervals, evaluation protocols, and limitations are available in [FINAL_EVALUATION_SUMMARY.md](FINAL_EVALUATION_SUMMARY.md).
+Published tables below describe the archived inference run 67022732. The [final evaluation summary](FINAL_EVALUATION_SUMMARY.md) documents the CPU corrections, recomputed tables, and exact commands for pending inference. The [provenance audit](EVALUATION_PROVENANCE.md) records which calibration steps can be reproduced.
 
 ### Latent Action Reconstruction
 
@@ -120,17 +120,17 @@ Stronger beat conditioning generally improves bounce synchronization while incre
 - [Statistical analysis](experiments/eval_summary.py)
 - [Great Lakes evaluation job](experiments/eval_job.sh)
 
-### Evaluation Limitations
+### CPU Corrections and Remaining Evaluation
 
-The main test-set comparisons have been completed. Text-only retrieval, Motorica preprocessing provenance, wrong-action donor sensitivity, and matched keyframe sampler comparisons require further verification.
+- **Verified and recomputed.** Replayed packed normalization and prior audio statistics, audited donor reuse, recomputed paired music effects and handcrafted distribution metrics, and rendered six frame-exact 30 fps previews.
+- **Implemented and CPU-verified.** Caption-only retrieval, seeded cross-sequence action donors and target exclusions, tempo-matched audio planning, and checkpoint–sampler compatibility checks.
+- **Pending inference.** Caption-only retrieval and both corrected donor protocols have assignment manifests. Their new motion outcomes are pending. The archived retrieval baseline is named `retrieval_gt_dial` because it accessed continuous ground-truth dials.
+- **Blocked or future work.** A matched Stage 1 Gaussian sampler comparison requires its original checkpoint. Test-wide spectral metrics require generated trajectories or an inference export. Learned-feature FID/FMD requires an appropriate pretrained evaluation encoder and matching trajectories.
+- **Motorica scope.** Both checkpoint argument sets exclude Motorica. Exact CPU replay establishes Motorica participation in packed normalization, and replay supports its participation in packed dial quantiles. The original bridge-curve fit scope is unresolved. Use the recorded training exclusion rather than claiming full preprocessing isolation.
 
-The generator and language prior were configured to exclude Motorica from training, but complete preprocessing isolation has not yet been established.
-
-The following historical results were obtained using earlier checkpoints or evaluation protocols and should be interpreted separately.
 ## Historical Results
 
-All numbers are on held-out clips. Motorica is held out of training completely: its
-skeleton, dancers and music are unseen.
+The following baselines, checkpoints, and protocols are historical. The archived test run and subsequent CPU audit are described above.
 
 ### The generator, and the unseen skeleton
 
@@ -145,7 +145,7 @@ the real clip (400,000 steps).
 | LaFAN1 | 35.0 cm | 150.4 cm | 42 |
 | 100STYLE | 19.4 cm | 81.5 cm | 46 |
 
-The unseen skeleton lands within a centimetre of the seen dance sets. A model that did
+The historically held-out Motorica skeleton landed within a centimetre of the seen dance sets in this comparison. A model that did
 train on Motorica reached 18.5 cm on it at the point we stopped it, against 22.1 cm for
 the held-out model at the same step.
 
@@ -404,8 +404,7 @@ Training outputs go to `runs/`, job logs to `logs/`, generated clips to `results
 
 ## Not done
 
-- **Evaluation refinements.** Text-only retrieval, Motorica preprocessing provenance,
-  donor selection sensitivity, matched sampler comparisons, and audio preview timing.
+- **Pending inference.** Run the caption-only and donor-controlled comparisons described in the final evaluation summary. A verified Stage 1 checkpoint is needed for the matched sampler comparison.
 - **Speed and reach from prompts.** The fix is to feed the dials to the generator directly,
   as the first version did; that is a fine-tune.
 - **Music.** Sound-shaped noise is the one thing that works, and it roughens the motion. A

@@ -1,5 +1,4 @@
 """Paired caption adherence, latent-action priors and inference-only prompt ablations."""
-from collections import defaultdict
 import csv
 import math
 from pathlib import Path
@@ -13,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from eval_common import (CLIP, Evaluation, batches, dial_fields, digest, noise_for,
                          parser, sample, sequence_ids, windows, write_rows)
 from generate import ids_to_codes
+from eval_retrieval import TextRetrieval, TrainingCaption
 import kinematics as kin
 import language as lang
 from transfer import dials
@@ -52,7 +52,6 @@ class Captions:
                 self.level[ds] = ref
                 self.data.pct[mask, level] = np.searchsorted(ref, self.raw[mask, level]) / len(ref)
         self.train = np.flatnonzero(eligible)
-        self.bins = np.searchsorted(kin.EDGES, self.data.pct)
         self.by_phrase = {}
         for word in np.unique(phrases[train_seqs]):
             self.by_phrase[word] = self.train[phrases[self.data.seq[self.train]] == word]
@@ -68,23 +67,10 @@ class Captions:
             pct[k] = np.searchsorted(ref, raw[k]) / len(ref)
         return pct
 
-    def retrieve(self, row):
-        word = phrase(self.ev.store, self.data.seq[row])
-        pool = self.by_phrase.get(word)
-        tier = "same_what"
-        if pool is not None:
-            exact = pool[(self.bins[pool] == self.bins[row]).all(1)]
-            if len(exact):
-                pool, tier = exact, "exact_caption"
-        else:
-            pool = self.train[self.data.ds[self.train] == self.data.ds[row]]
-            if len(pool):
-                tier = "same_dataset"
-            else:
-                pool, tier = self.train, "pooled_train"
-        q = self.data.pct[row]
-        donor = int(pool[np.argmin(((self.data.pct[pool] - q) ** 2).sum(1))])
-        return donor, tier
+    def retrieval_bank(self):
+        data = self.data
+        return TextRetrieval((TrainingCaption(data.text(r), int(data.seq[r]), int(data.start[r]), int(r))
+                              for r in self.train), kin.MANNER)
 
     def inputs(self, rows):
         items = []
@@ -173,10 +159,6 @@ def run_captions(ev, captions, lm, selected):
             act = context["codes"]
             target = ev.batch(items)
             emit(ev, captions, rows, requests, "real", -1, target["x"], target, act)
-            retrieved = [captions.retrieve(r) for r in meas_rows]
-            lookup = torch.as_tensor(np.stack([data.codes[r] for r, _ in retrieved]), device=ev.device)
-            extras = [dict(retrieval_tier=tier, donor_sequence_id=int(data.seq[r]), donor_start=int(data.start[r]))
-                      for r, tier in retrieved]
             start = torch.full_like(act[:, :1], lang.N_CODES)
             teacher = torch.cat((start, act[:, :-1]), 1)
             with ev.amp():
@@ -192,7 +174,7 @@ def run_captions(ev, captions, lm, selected):
                     no = tokens(lm, text, context, (0, 0, 0), seed, items)
                     yes = tokens(lm, text, context, (1, 0, 0), seed, items)
                     variants = [("phi_no_text", no, 1, None), ("phi_text", yes, 1, None),
-                                ("oracle", act, 1, None), ("retrieval", lookup, 1, extras)]
+                                ("oracle", act, 1, None)]
                     if seed == ev.args.seeds[0]:
                         guided = tokens(lm, text, context, (1, 0, 0), seed, items, guidance=3.)
                         variants += [("text_guidance_3", guided, 1, None),
@@ -278,42 +260,41 @@ def run_sweeps(ev, captions, lm, requests, name):
     ev.save(name, rows)
 
 
-def refresh_retrieval(ev, captions):
-    """Refresh changed retrieval donors from an existing paired prompt run."""
-    path = ev.args.out / "prompt.csv"
-    with path.open() as handle:
-        original = list(csv.DictReader(handle))
-    data = captions.data
-    cached = {}
-    pending = defaultdict(list)
-    keep = []
-    for row in original:
-        if row["condition"] != "retrieval":
-            keep.append(row)
-            continue
-        item = int(row["sequence_id"]), int(row["start"])
-        if item not in cached:
-            cached[item] = captions.retrieve(captions.index[item])
-        donor, tier = cached[item]
-        new = dict(retrieval_tier=tier, donor_sequence_id=int(data.seq[donor]), donor_start=int(data.start[donor]))
-        if (new["donor_sequence_id"] == int(row["donor_sequence_id"])
-                and new["donor_start"] == int(row["donor_start"])):
-            keep.append(row | new)
-            continue
-        request = dict(item=item, caption=row["caption"], expected=row["expected"], suite=row["suite"])
-        pending[int(row["seed"])].append((request, donor, new))
-    refreshed = []
-    for seed, changes in pending.items():
-        for portion in batches(changes, ev.args.batch_size):
-            requests, donors, extras = zip(*portion)
-            items = [request["item"] for request in requests]
+def retrieval_plan(captions, source, seeds):
+    bank = captions.retrieval_bank()
+    with source.open() as handle:
+        real = [row for row in csv.DictReader(handle) if row["condition"] == "real"]
+    if not real:
+        raise ValueError("The source CSV has no reference captions")
+    items = [(int(row["sequence_id"]), int(row["start"])) for row in real]
+    if len(set(items)) != len(items):
+        raise ValueError("The source CSV contains duplicate reference windows")
+    plan = []
+    for row, item in zip(real, items):
+        entry, tier = bank.query(row["caption"])
+        target = captions.ev.store.seqs[item[0]]
+        donor = captions.ev.store.seqs[entry.sequence_id]
+        if target["split"] != captions.ev.args.split or item not in captions.index or donor["split"] != "train":
+            raise ValueError("Source window or retrieval donor has an unexpected split")
+        plan.append(dict(sequence_id=item[0], start=item[1], dataset=target["dataset"],
+                         caption=row["caption"], donor_sequence_id=entry.sequence_id,
+                         donor_start=entry.start, donor_split=donor["split"], match_rule=tier,
+                         donor_row=entry.row))
+    return [row | {"seed": seed} for seed in seeds for row in plan]
+
+
+def run_retrieval(ev, captions, plan):
+    rows = []
+    for seed in ev.args.seeds:
+        for portion in batches([r for r in plan if r["seed"] == seed], ev.args.batch_size):
+            items = [(r["sequence_id"], r["start"]) for r in portion]
+            requests = [dict(item=item, caption=r["caption"], expected=r["caption"], suite="caption")
+                        for item, r in zip(items, portion)]
             batch = ev.batch(items)
-            ids = torch.as_tensor(data.codes[list(donors)], device=ev.device)
-            with ev.amp():
-                x = sample(ev, batch, ids_to_codes(ev.model.encoder.fsq, ids), noise_for(batch, items, seed))
-                emit(ev, captions, refreshed, requests, "retrieval", seed, x, batch, ids, extras)
-    write_rows(path, keep + refreshed)
-    print(f"refreshed {len(refreshed)} retrieval rows in {path}", flush=True)
+            ids = torch.as_tensor(captions.data.codes[[r["donor_row"] for r in portion]], device=ev.device)
+            x = sample(ev, batch, ids_to_codes(ev.model.encoder.fsq, ids), noise_for(batch, items, seed))
+            emit(ev, captions, rows, requests, "retrieval_text_only", seed, x, batch, ids, portion)
+    ev.save("retrieval_text_only", rows)
 
 
 @torch.no_grad()
@@ -324,19 +305,30 @@ def main():
     p.add_argument("--codes", default="bridge_loo")
     p.add_argument("--no-planner", action="store_true")
     p.add_argument("--no-sweep", action="store_true")
-    p.add_argument("--refresh-retrieval", action="store_true")
+    p.add_argument("--retrieval-source", type=Path, help="Run only caption retrieval on reference rows from this CSV")
+    p.add_argument("--plan-only", action="store_true", help="Write retrieval assignments without loading the generator")
     args = p.parse_args()
     audio_locations(Path(args.data).parent)
-    ev = Evaluation(args)
+    if args.plan_only and not args.retrieval_source:
+        p.error("--plan-only requires --retrieval-source")
     s = torch.load(args.prior, map_location="cpu", weights_only=False)
     if s["args"]["codes"] != args.codes:
         raise ValueError("prior and packed action codes must use the same tag")
+    if args.plan_only:
+        from types import SimpleNamespace
+        from dataset import Store
+        args.out.mkdir(parents=True, exist_ok=False)
+        captions = Captions(SimpleNamespace(store=Store(args.data), args=args), s)
+        write_rows(args.out / "retrieval_plan.csv", retrieval_plan(captions, args.retrieval_source, args.seeds))
+        return
+    ev = Evaluation(args)
     ev.metadata["prior_step"] = s["step"]
     ev.metadata["prior_sha256"] = digest(args.prior)
     ev.metadata["motorica_level"] = "pooled percentile table; per-dataset training windows for seen skeletons"
     captions = Captions(ev, s)
-    if args.refresh_retrieval:
-        refresh_retrieval(ev, captions)
+    if args.retrieval_source:
+        ev.metadata["retrieval_source_sha256"] = digest(args.retrieval_source)
+        run_retrieval(ev, captions, retrieval_plan(captions, args.retrieval_source, args.seeds))
         return
     selected = {k: windows(ev.store, v, args.windows) for k, v in sequence_ids(
         ev.store, args.split, args.max_seqs)}

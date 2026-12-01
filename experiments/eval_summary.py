@@ -10,6 +10,7 @@ from scipy.stats import spearmanr, wasserstein_distance
 DIALS = ("energy", "travel", "level", "reach", "updown")
 GROUPS = {
     "transfer": ("transfer_target",),
+    "motion_wrong_donors": ("donor_seed",),
     "lafan": ("gap",),
     "beats": ("family",),
     "prior_bits": ("has_music", "has_previous"),
@@ -20,8 +21,12 @@ PRIMARY = {
 }
 METRICS = {
     "motion": ("joint_cm", "accel_ratio", "accel_cm_per_frame2", "code_recovery",
-               "reference_contact_skate_cm_s", "diversity_cm"),
-    "keyframes": ("key_cm", "seam_ratio", "accel_ratio", "joint_cm", "reference_contact_skate_cm_s"),
+               "reference_contact_skate_cm_s", "diversity_cm", "articulation_power_wasserstein_hz"),
+    "motion_wrong_donors": ("joint_cm", "accel_ratio", "accel_cm_per_frame2", "code_recovery",
+                            "reference_contact_skate_cm_s", "articulation_power_wasserstein_hz"),
+    "retrieval_text_only": tuple(f"hit_{d}" for d in DIALS) + ("what_supported", "what_centroid_hit"),
+    "keyframes": ("key_cm", "seam_ratio", "seam_accel_cm_per_frame2", "accel_ratio",
+                  "accel_cm_per_frame2", "joint_cm", "reference_contact_skate_cm_s"),
     "sampling_diagnostics": ("equivariance_error", "joint_cm", "accel_ratio"),
     "beats": tuple(f"{s}_lock_{side}" for s in ("bounce", "foot", "body") for side in ("own", "wrong"))
              + tuple(f"{s}_own_minus_wrong" for s in ("bounce", "foot", "body"))
@@ -169,10 +174,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory", type=Path)
     p.add_argument("--draws", type=int, default=1000)
+    p.add_argument("--out", type=Path, help="New summary path; existing files are protected")
     args = p.parse_args()
     rng = np.random.default_rng(2026)
     records = []
-    for path in sorted(args.directory.glob("*/*.csv")):
+    for path in sorted(set(args.directory.glob("*/*.csv")) | set(args.directory.glob("*.csv"))):
         if path.parent.name.endswith("-smoke"):
             continue
         table = path.stem
@@ -182,11 +188,12 @@ def main():
             records.extend(summarize(list(csv.DictReader(handle)), table, args.draws, rng))
     if not records:
         raise SystemExit("no recognized evaluation CSVs")
-    with (args.directory / "summary.csv").open("w", newline="") as handle:
+    output = args.out or args.directory / "summary.csv"
+    with output.open("x", newline="") as handle:
         w = csv.DictWriter(handle, fieldnames=list(records[0]))
         w.writeheader()
         w.writerows(records)
-    print(f"{len(records)} results -> {args.directory / 'summary.csv'}", flush=True)
+    print(f"{len(records)} results -> {output}", flush=True)
 
 
 if __name__ == "__main__":

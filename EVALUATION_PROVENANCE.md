@@ -1,0 +1,48 @@
+# Evaluation provenance audit
+
+This is a CPU-only audit of archived evaluation run **67022732**. The machine-readable evidence is `provenance.json` under `$HOME/rhythmflow-542final/eval/evaluation-67022732-cpu-corrections-v1`. It contains full SHA-256 digests for the packed index, skeletons, motion arrays, contacts, both bridge curves, dial cache, all three packed code files, both checkpoints, the four available logs, and each audio feature file used in the two replayed audio fits. Ordered accepted audio frames and replayed output values also have independent digests. Array hashes are over contiguous array bytes. The packed normalization value hash is over the sorted JSON object.
+
+## Source history and trust boundaries
+
+- The checked-out commit is `d7166985db1eeffa9417817bd181715f71ac326c`. Its `make_dataset/make_dataset.py` and the checked-out prior fit and selector code were the **replay implementations**. The upstream ref was verified over SSH as `7d162367ebc3d3e1daa114b6e9aab3b84bc633b7` before editing. Its three additional commits concern evaluation code and documentation. The README update uses the upstream English README as its base.
+- The **historical builder commit is unverified for each artifact**. The archive has no signed builder manifest or command record linking the bytes to a commit. A numeric replay establishes agreement with a concrete procedure and scope under the retained inputs. It does not identify the exact historical process or prove which tensors were consumed by a historical training job.
+- The available logs are `rf-cpu-smoke-67022703.out`, `rf-evaluation-67022732.out`, `rf-preview-67022769.out`, and `rf-retrieval-67022969.out` under `$HOME/rhythmflow-542final/logs`. These are evaluation logs. The checkpoint arguments name `runs/sf_loo` and `runs/lm_bridge_loo`, but these historical run directories, their training logs, and an independently identifiable Stage 1 checkpoint were unavailable in the checkout and the named home staging directory. Scope statements below distinguish verified files, source-level behavior, and missing historical records.
+
+## Observed inputs and replay fit scope
+
+Dataset order in this table is **AIST++, FineDance, Motorica, LaFAN1, 100STYLE**.
+
+| Artifact | Tested inputs and per-dataset counts | Result | Use |
+| --- | --- | --- | --- |
+| Packed normalization | Packed train sequences 952 / 179 / 102 / 61 / 697. Seed 0 sampled from these sequences for 20,000 draws, with counts 9,455 / 1,810 / 1,009 / 584 / 7,142. The anti-Motorica replay had 10,022 / 1,821 / 0 / 650 / 7,507 draws. | The replay with Motorica reproduces all four stored mean/std vectors exactly. The replay excluding Motorica differs by up to 0.012285 across vectors. | The current data loader uses these vectors for motion inputs, inference and FK evaluation. The historical training command and consumption of these exact bytes are unverified. |
+| Packed bridge curve | Current implementation uses the eligible packed training sequences, window length weighting, dataset weights, seed 0 and 1,500 draws. Inclusive replay counts 330 / 370 / 298 / 205 / 297. Exclusive replay counts 410 / 464 / 0 / 266 / 360. Both used the same archived normalization. | Neither replay reproduces the stored packed curve. Maximum errors are 0.053864 and 0.018086. The original curve fit scope remains unverified. | The checked-out bridge trainer reads the packed curve, then normalizes and clips it. |
+| Checkpoint bridge curve | The on-disk packed curve is normalized by its final value and clipped at 1. The embedded checkpoint array has 60 samples. | The transformed packed curve equals the embedded array exactly. The provenance of the curve fit remains unverified. | The archived evaluation uses the checkpoint curve for keyframe inference. |
+| Dial quantiles | Original raw dial rows in packed train number 21,219 / 49,339 / 37,661 / 25,637 / 132,543. Replay uses equal total weight per included dataset. The archived raw array is float32. | Maximum error with Motorica is 5.47e-7, within the recorded replay tolerance. Exclusion yields 0.12034. The checked-out builder calculates quantiles before casting raw dials to float32 for storage. | Shapes captions and scoring bins. The corrected retrieval bank uses explicit text from eligible training rows. Current distribution analysis fits separate IQR scales and excludes Motorica from pooled fallback calibration. |
+| Prior audio mean and standard deviation | Expected train selector yields 21,219 / 49,339 / 0 / 25,637 / 132,543 eligible windows. Seed 0 draws 286 / 662 / 0 / 360 / 1,692 windows. Accepted audio windows are 286 / 662 / 0 / 0 / 0, contributing 9,480 frames at stride six. | The excluded-Motorica replay reproduces both checkpoint vectors exactly. The counterfactual inclusive fit accepts 251 Motorica windows and differs by up to 13.8404. | Audio input normalization for prior training and audio-enabled scoring. Motion beat-noise generation uses its own phase features. |
+| `codes_bridge_loo.npy` | 315,893 aligned rows by saved shape and expected index schema, each with four IDs in 0–63. Train rows before exclusions are counted above. Validation and test counts are listed below. | The saved tag is consistent with `prior.pt`. The checked-out extraction code transforms every measured window. Actual encoding checkpoint, builder commit and rowwise ID equality remain unverified without a historical encoding record or fresh inference. | Prior targets, previous-window context, oracle, and retrieval. Transforming a holdout window is distinct from fitting on it. |
+
+Output SHA-256 values for the aggregate artifacts are listed below. Full file and replay input digests are in `provenance.json`.
+
+| Value | SHA-256 |
+| --- | --- |
+| Packed normalization JSON object | `9c01f9c09e9e312c62fc9ad01ae9ab08dd95eb230bf540d8e6905fb546cd7498` |
+| Packed bridge array | `be2761d623311207f872059170d3ea3c22d5a0d5a2e4504ae1041ee569e9d391` |
+| Embedded bridge array | `c2edc3cdb9a987dcdf2c624cfd10d2cafdf016517598bbf246596de09b84bd29` |
+| Packed dial quantile array | `b2ba06eba4ce20c72be2180c399cc6ab4f72441c1af8af65cf368ba8ed769554` |
+| Prior audio statistics array | `df704df6b823194628a794473e91d0d90b4fdc243e27f691496f2620f2903622` |
+| Ordered accepted prior audio frames | `dc17ac92ebc1d8c290c339a302f0e492fe8f310ad16f31234452d27f881825d1` |
+
+## Validation and transform coverage
+
+| Packed split | AIST++ rows | FineDance rows | Motorica rows | LaFAN1 rows | 100STYLE rows |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Train | 21,219 | 49,339 | 37,661 | 25,637 | 132,543 |
+| Validation | 250 | 1,239 | 1,503 | 1,263 | 8,394 |
+| Test | 250 | 3,718 | 4,988 | 5,945 | 15,598 |
+| Unused | 6,207 | 139 | 0 | 0 | 0 |
+
+`Windows(..., train=False)` selects the requested split but does not apply the `exclude` filter in the normal split path. The checked-out historical language trainer uses this mode for validation, so the eligible validation selector includes **1,503 Motorica windows from five sequences**. Replaying the initial seed-0 shuffle and 20 batches of 64 for the first metric yields dataset counts **19 / 124 / 155 / 133 / 849**. This is a reproduced selector, with no historical log to establish which validation batches ran or how they influenced checkpoint selection. The training-mode selector with `exclude=["motorica"]` omits Motorica.
+
+## Paper wording
+
+The shipped generator and prior were configured to exclude Motorica from gradient training. CPU replay establishes that the packed normalization uses Motorica and strongly supports the same conclusion for packed dial quantiles. The fitted audio statistics replay exactly without Motorica. Bridge fit isolation, original cache encoder provenance and the historical validation record remain unverified. Report Motorica as an excluded dataset in the checkpoint configuration and avoid claiming complete zero-shot data isolation.

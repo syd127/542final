@@ -36,7 +36,7 @@ if stage prompt-smoke "$PY" -I experiments/eval_prompt.py --device cuda --data "
         --out "$RUN/prompt" --windows 1 --batch-size 8
 fi
 stage motion "$PY" -I experiments/eval_motion.py --device cuda --data "$DATA" \
-    --out "$RUN/motion" --windows 2 --batch-size 16 --dno 10
+    --out "$RUN/motion" --windows 2 --batch-size 16
 stage beats "$PY" -I experiments/eval_beats.py --device cuda --data "$DATA" \
     --out "$RUN/beats" --windows 5 --mix 0.1 0.2 0.3
 stage summary "$PY" -I experiments/eval_summary.py "$RUN"

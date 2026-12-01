@@ -37,23 +37,45 @@ def digest(path):
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+GAUSSIAN_SAMPLERS = {"condition", "pin", "guide", "dno"}
+
+
+def check_sampler(bridged, mode, diagnostic=False):
+    if mode == "bridge" and not bridged:
+        raise ValueError("The bridge sampler requires a bridge checkpoint")
+    if bridged and mode in GAUSSIAN_SAMPLERS and not diagnostic:
+        raise ValueError("A Gaussian sampler on a bridge checkpoint requires --gaussian-diagnostic")
+
+
 class Evaluation:
     def __init__(self, args):
         self.args = args
         device = ("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else args.device
+        if args.out.exists():
+            raise FileExistsError(f"Evaluation output directory already exists: {args.out}")
+        checkpoint = torch.load(args.ckpt, map_location="cpu", weights_only=False)
+        config = checkpoint["args"]
+        self.bridged = bool(config.get("bridge", "bridge_curve" in checkpoint))
+        if self.bridged != ("bridge_curve" in checkpoint):
+            raise ValueError("Checkpoint bridge metadata and curve disagree")
+        if "keyframes" in getattr(args, "parts", ()):
+            for mode in args.samplers or ():
+                check_sampler(self.bridged, mode, args.gaussian_diagnostic)
+        if "lafan" in getattr(args, "parts", ()):
+            check_sampler(self.bridged, "bridge")
         self.device = torch.device(device)
         self.store = Store(args.data)
         self.stats = {k: torch.as_tensor(v, device=self.device) for k, v in self.store.stats.items()}
         self.clips = Clips(self.store, args.split, train=False, per_dataset=0)
-        self.model, step, config = load(args.ckpt, len(self.store.vocab), self.device)
+        self.model, step, _ = load(args.ckpt, len(self.store.vocab), self.device)
         self.model.requires_grad_(False)
-        checkpoint = torch.load(args.ckpt, map_location="cpu", weights_only=False)
-        self.curve = torch.as_tensor(checkpoint["bridge_curve"], device=self.device)
+        self.curve = (torch.as_tensor(checkpoint["bridge_curve"], device=self.device)
+                      if self.bridged else None)
         self.metadata = dict(vars(args), device=device, torch_version=torch.__version__,
                              generator_step=step, checkpoint_sha256=digest(args.ckpt),
                              bridge_step=checkpoint.get("bridge_step", checkpoint.get("progress")),
                              excluded=config.get("exclude"))
-        args.out.mkdir(parents=True, exist_ok=True)
+        args.out.mkdir(parents=True, exist_ok=False)
 
     def amp(self):
         return torch.autocast("cuda", dtype=torch.float16, enabled=self.device.type == "cuda")
@@ -137,6 +159,7 @@ def noise_for(batch, items, seed):
 
 @torch.no_grad()
 def sample(ev, batch, codes, noise, kf=None, mode=None, guidance=1., steps=None):
+    check_sampler(ev.bridged, mode, getattr(ev.args, "gaussian_diagnostic", False))
     x1 = batch["x"]
     kf = x1.new_zeros(x1.shape[:2]) if kf is None else kf
     base, window = train.bridge(x1, kf, ev.curve if mode == "bridge" else None)
@@ -209,6 +232,8 @@ def position_metrics(joints, real, batch, kf=None):
         f = kf[:, :, None]
         seam = train.band_of(kf)[:, 1:-1, None]
         scores["key_cm"] = 100 * (error * f).sum((1, 2)) / (f.sum((1, 2)) * mask.sum((1, 2)))
+        scores["seam_accel_cm_per_frame2"] = 100 * (acc * seam).sum((1, 2)) / (
+            (seam * mask).sum((1, 2)).clamp_min(1))
         scores["seam_ratio"] = (acc * seam).sum((1, 2)) / (real_acc * seam).sum((1, 2)).clamp_min(1e-8)
     return {k: v.cpu().numpy() for k, v in scores.items()}
 

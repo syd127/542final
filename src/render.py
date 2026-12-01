@@ -1,4 +1,4 @@
-"""Render motion as a skeleton animation, one panel per clip, to a GIF.
+"""Render motion as a skeleton animation, one panel per clip, to GIF or MP4.
 
     python src/render.py results/a.npz results/b.npz --labels "prompt A" "prompt B" --out docs/demo.gif
     python src/render.py results/x.npz --real aistpp:1:0 --labels "real clip" "generated" --out docs/x.gif
@@ -9,7 +9,7 @@ adds a panel with a real clip from the training store, placed first.
 
 All panels share one scale, and each keeps a fixed camera over its own floor
 area, so travelling shows as travelling. Left limbs are drawn in one colour and
-right limbs in another. Needs only matplotlib and pillow, no ffmpeg.
+right limbs in another. GIF uses Pillow, and MP4 requires FFmpeg.
 """
 import argparse, json, os
 
@@ -17,7 +17,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.animation import FuncAnimation, PillowWriter
+from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 
 INK, LEFT, RIGHT, FLOOR = "#30343b", "#d1495b", "#2e86ab", "#c9ced6"
 
@@ -52,7 +52,8 @@ def main():
     ap.add_argument("--labels", nargs="*", default=None)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seconds", type=float, default=8.0)
-    ap.add_argument("--fps", type=int, default=15, help="GIF frame rate; the motion is 30 fps")
+    ap.add_argument("--fps", type=int, default=15, help="Output frame rate; motion is sampled at 30 fps")
+    ap.add_argument("--ffmpeg", default="ffmpeg", help="Encoder executable for MP4 output")
     ap.add_argument("--size", type=float, default=3.2, help="inches per panel")
     ap.add_argument("--marks", type=int, nargs="*", default=[],
                     help="frames to hold in view as faint 'keyframe' ghosts (e.g. 0 59)")
@@ -62,6 +63,8 @@ def main():
     n_frames = min(int(args.seconds * 30), min(len(p[0]) for p in panels))
     panels = [(J[:n_frames], par, names) for J, par, names in panels]
     labels = args.labels or [os.path.basename(c)[:-4] for c in ([args.real] if args.real else []) + args.clips]
+    if args.fps <= 0:
+        ap.error("Output frame rate must be positive")
     step = max(1, round(30 / args.fps))
 
     # one scale for every panel: the largest floor extent, and at least a body height
@@ -104,8 +107,14 @@ def main():
         return out
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-    FuncAnimation(fig, draw, frames=range(0, n_frames, step), blit=False).save(
-        args.out, writer=PillowWriter(fps=args.fps), dpi=80)
+    if args.out.endswith(".mp4"):
+        if 30 % args.fps:
+            ap.error("MP4 frame rate must divide the 30 fps motion rate")
+        matplotlib.rcParams["animation.ffmpeg_path"] = args.ffmpeg
+        writer = FFMpegWriter(fps=args.fps, codec="libx264", extra_args=["-pix_fmt", "yuv420p", "-threads", "2"])
+    else:
+        writer = PillowWriter(fps=args.fps)
+    FuncAnimation(fig, draw, frames=range(0, n_frames, step), blit=False).save(args.out, writer=writer, dpi=80)
     print(f"wrote {args.out}: {len(panels)} panels, {n_frames / 30:.1f} s, {os.path.getsize(args.out) / 1e6:.1f} MB")
 
 
