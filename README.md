@@ -131,6 +131,14 @@ The [release tables and figures](docs/evaluation/README.md) summarize the correc
 - **Blocked or future work.** Matched Stage 1 Gaussian samplers require a verified Stage 1 EMA checkpoint. Learned-feature FID/FMD requires an appropriate pretrained evaluation encoder and matching trajectories. Perceptual musicality has no blind evaluation.
 - **Motorica scope.** Both checkpoint argument sets exclude Motorica. Exact CPU replay establishes Motorica participation in packed normalization, and replay supports its participation in packed dial quantiles. The original bridge-curve fit scope is unresolved. Use the recorded training exclusion rather than claiming full preprocessing isolation.
 
+### Selected evaluation figures
+
+[Figure index, vector PDFs, and reproducibility](docs/evaluation/figures/README.md)
+
+| Motion reconstruction | Prompt conditioning | Music synchronization and roughness |
+| --- | --- | --- |
+| [![Corrected MPJPE across datasets](docs/evaluation/figures/01_motion_mpjpe.png)](docs/evaluation/figures/01_motion_mpjpe.pdf) | [![Matched prompt hit rates and caption retrieval effects](docs/evaluation/figures/06_prompt_hit_rates.png)](docs/evaluation/figures/06_prompt_hit_rates.pdf) | [![Matched beat specificity and acceleration trade-off](docs/evaluation/figures/13_music_tradeoff.png)](docs/evaluation/figures/13_music_tradeoff.pdf) |
+
 ## Historical Results
 
 The following baselines, checkpoints, and protocols are historical. The archived test run and subsequent CPU audit are described above.
