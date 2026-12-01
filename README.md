@@ -405,16 +405,19 @@ Training outputs go to `runs/`, job logs to `logs/`, generated clips to `results
   for the language model.
 - There is no PyTorch module; use the environment.
 
-## Not done
+## Remaining Limitations and Future Work
 
-- **Pending inference.** The matched sampler comparison requires a verified Stage 1 EMA checkpoint.
-- **Speed and reach from prompts.** The fix is to feed the dials to the generator directly,
-  as the first version did; that is a fine-tune.
-- **Music.** Sound-shaped noise is the one thing that works, and it roughens the motion. A
-  shift-equivariant generator (relative positions) is a future architecture to test.
-- **Physics.** A ballistic centre-of-mass constraint, to forbid floating while keeping
-  jumps, was designed and never built.
-- **Distribution metrics and a matched diffusion baseline.**
+- **Matched sampler comparison.** The evaluation protocol is prepared, but the matched Stage 1 Gaussian sampler comparison remains pending until a verified Stage 1 EMA checkpoint is available.
+
+- **Speed and reach from prompts.** Prompt adherence, caption-only retrieval, oracle actions, guidance, and counterfactual dial sweeps have been evaluated. Direct kinematic dial conditioning in the generator remains a potential improvement requiring fine-tuning.
+
+- **Music conditioning.** Sound-shaped noise has been evaluated using matched-track controls, multiple noise-mixing strengths, and paired confidence intervals. The results support beat synchronization on selected datasets, with increased motion roughness. A shift-equivariant generator remains a future architectural direction.
+
+- **Physics constraints.** Foot skating, acceleration, and motion roughness have been evaluated. The proposed ballistic center-of-mass constraint has not been implemented.
+
+- **Distribution metrics.** Handcrafted feature Wasserstein distances, articulation spectral distances, acceleration distributions, and seed diversity have been evaluated. Learned-feature distribution metrics such as FID/FMD remain future work.
+
+- **Matched diffusion baseline.** A controlled comparison against a diffusion-based generator under matched training and evaluation conditions has not yet been conducted.
 
 ## Related work
 
