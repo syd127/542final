@@ -1,0 +1,13 @@
+method,source_type,dataset,metric,gap_frames,estimate,source_url,source_locator
+Qin Two-Stage Transformers,author_reported,LaFAN1,L2P,5,0.1049,https://github.com/victorqin/motion_inbetweening#generate-transition,Generate Transition full model
+Qin Two-Stage Transformers,author_reported,LaFAN1,L2P,15,0.3943,https://github.com/victorqin/motion_inbetweening#generate-transition,Generate Transition full model
+Qin Two-Stage Transformers,author_reported,LaFAN1,L2P,30,0.8948,https://github.com/victorqin/motion_inbetweening#generate-transition,Generate Transition full model
+Qin Two-Stage Transformers,author_reported,LaFAN1,L2P,45,1.6777,https://github.com/victorqin/motion_inbetweening#generate-transition,Generate Transition full model
+Delta-Interpolator,paper_reported,LaFAN1,L2P,5,0.13,https://arxiv.org/pdf/2201.06701#page=5,Table 1
+Delta-Interpolator,paper_reported,LaFAN1,L2P,15,0.47,https://arxiv.org/pdf/2201.06701#page=5,Table 1
+Delta-Interpolator,paper_reported,LaFAN1,L2P,30,1.00,https://arxiv.org/pdf/2201.06701#page=5,Table 1
+Delta-Interpolator,paper_reported,LaFAN1,L2P,45,n/a,https://arxiv.org/pdf/2201.06701#page=5,Table 1
+Harvey TGcomplete,paper_reported,LaFAN1,L2P,5,0.23,https://arxiv.org/pdf/2102.04942#page=9,Table 3
+Harvey TGcomplete,paper_reported,LaFAN1,L2P,15,0.65,https://arxiv.org/pdf/2102.04942#page=9,Table 3
+Harvey TGcomplete,paper_reported,LaFAN1,L2P,30,1.28,https://arxiv.org/pdf/2102.04942#page=9,Table 3
+Harvey TGcomplete,paper_reported,LaFAN1,L2P,45,2.24,https://arxiv.org/pdf/2102.04942#page=9,Table 3

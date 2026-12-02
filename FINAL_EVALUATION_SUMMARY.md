@@ -16,14 +16,32 @@ Archived inference run **67022732** remains immutable. The CPU correction bundle
 
 The targeted inference checkout was clean at published commit `4826a6f59fcce7bdde69716bf2dd0dc4a487a6d0`. The [release tables and figures](docs/evaluation/README.md) contain aggregate results for this run.
 
-## Checkpoints and reference protocol
+<a id="checkpoints-and-reference-protocol"></a>
+
+## Experimental Setup
 
 - Generator `weights/generator.pt` SHA-256 `ae8034cc69bb68a8d421f268b9b573c8fcb7b45a24f8b4fab8327afa3be95445`. EMA, Stage 1 step 254000, bridge step 100000, and `exclude=["motorica"]`.
 - Prior `weights/prior.pt` SHA-256 `63e2b25707bc9e580748b0b0d139270838c0483981009a8af26a2781912d28bf`. Step 10000, LoRA rank 16, cache tag `bridge_loo`, and the same exclusion. Caption-only retrieval requires the cache and generator, with no Phi forward pass.
 - Test sequences for AIST++, FineDance, Motorica, LaFAN1 and 100STYLE are 20 / 19 / 14 / 13 / 73. The archive has 278 motion windows, 139 caption windows, 386 source/target pairs per transfer method, 2,232 Subject 5 windows per LaFAN1 gap and 50 beat sequences. Most generators used 5 Euler NFE, 60 frames at 30 fps and seeds 0/1/2 where indicated below. Paired noise keys use source sequence ID, start frame and noise seed.
 - The [provenance audit](EVALUATION_PROVENANCE.md) records exact fit counts, file hashes, replay evidence and unverified links. Both checkpoint settings exclude Motorica from gradient training. Packed normalization nevertheless includes Motorica. The validation selector can include 1,503 Motorica windows. The evidence supports the checkpoint configuration wording only.
 
-## Targeted test evaluation
+## Baseline Comparisons
+
+| Task | Local RhythmFlow controls | External comparison | Evidence |
+| --- | --- | --- | --- |
+| Motion tokenization | Correct-action reconstruction on AIST++ | Bailando VQ-VAE, MotionGPT tokenizer, T2M-GPT VQ-VAE | Local CPU evaluation on the same 40 windows. Compare within each joint space and report bitrate. |
+| Keyframe in-betweening | LaFAN1 bridge, SLERP, zero velocity | Qin Two-Stage Transformers, Δ-Interpolator, Harvey TGcomplete | Author-reported L2P comparisons. Local seam measurements remain separate. |
+| Text-to-motion | No text, Phi, caption-only retrieval, oracle actions | MDM, MotionGPT, T2M-GPT with verbatim and rephrased captions | Local inference on the 139 caption windows. See the per-dial finite pair denominators. |
+| Music-to-dance | AIST++ own/swapped beat-shaped noise and ordinary noise | Bailando own/swapped music | Local inference. Bailando uses test-music-exposed actor-critic weights. EDGE remains pending. |
+| Cross-skeleton transfer | Correct, wrong, no-action and same-body controls, direct joint-name retargeting | SAN and R2ET | Future work requiring compatible rigs and user-approved training. |
+
+[External baseline results and figures](docs/evaluation/external_baseline_results.md) · [Checkpoint provenance and reproduction](docs/evaluation/external_baselines.md)
+
+## Quantitative Results
+
+<a id="targeted-test-evaluation"></a>
+
+### Targeted test evaluation
 
 Slurm job **2811** completed all five approved inference experiments using source commit `4826a6f59fcce7bdde69716bf2dd0dc4a487a6d0`. Results are under `$HOME/rhythmflow-542final/eval/targeted-4826a6f.B2PJd4`. The run used the checkpoints and test split documented above. The matched Stage 1 Gaussian sampler comparison remains pending verification of a separate Stage 1 EMA checkpoint.
 
@@ -147,6 +165,51 @@ The 278 windows use `sequence_id,start,seed`, sequence bootstrap, 1,000 draws, s
 
 LaFAN1 retains zero velocity, SLERP and the bridge in the main benchmark. The archived Subject 5 L2P values for 5/15/30/45 frames were 1.523/3.694/6.600/9.329 for zero velocity, 0.373/1.249/2.316/3.447 for SLERP and 0.350/0.814/1.522/2.297 for bridge. All 24 archived numerical checks for zero velocity and SLERP fell within Ubisoft's expected ranges. [Ubisoft evaluation checks](https://github.com/ubisoft/ubisoft-laforge-animation-dataset/blob/master/evaluate_test.py)
 
+#### Published LaFAN1 reference results
+
+External L2P values are author-reported and have no paired intervals against RhythmFlow. The rows use LaFAN1 in-betweening, with differences in training and conditioning context. The local LaFAN1 benchmark uses 10 past frames and one future goal. The separate short-window landing and seam test uses two keys at each end. Compare these rows as literature reference points.
+
+| Method | 5 frames | 15 frames | 30 frames | 45 frames | Source |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Two-Stage Transformers (Qin et al., 2022) | 0.1049 | 0.3943 | 0.8948 | 1.6777 | [Paper](https://doi.org/10.1145/3550454.3555454) and [authors' full-model benchmark](https://github.com/victorqin/motion_inbetweening#generate-transition) |
+| Δ-Interpolator (Oreshkin et al.) | 0.13 | 0.47 | 1.00 | n/a | [Table 1](https://arxiv.org/pdf/2201.06701#page=5) |
+| TGcomplete (Harvey et al., 2020) | 0.23 | 0.65 | 1.28 | 2.24 | [Table 3](https://arxiv.org/pdf/2102.04942#page=9) |
+| RhythmFlow Keyframe Bridge (local run 67022732) | 0.350 | 0.814 | 1.522 | 2.297 | [Archived benchmark](docs/evaluation/figures/04_lafan1_benchmark.pdf) |
+
+The Two-Stage Transformer and Δ-Interpolator have lower reported L2P at every overlapping gap. The Δ-Interpolator source table reports gaps through 30 frames. Seam acceleration requires model trajectories and is unavailable for these literature rows.
+
+### External Motion Tokenizers on AIST++
+
+The AIST++ tokenizer comparison reuses the same 40 windows across 20 test sequences. Brackets are pointwise 95% sequence-clustered bootstrap intervals. Rates are nominal fixed-width motion code rates. The 22-joint entries use HumanML3D's canonicalized skeleton and the 24-joint entries use packed AIST++ joints. Treat the results as rate–distortion evidence within each metric space. Model inputs, training domains, and code rates differ.
+
+| Method | MPJPE space | Bits/s | MPJPE in cm [95% CI] |
+| --- | --- | ---: | ---: |
+| RhythmFlow correct actions (archived) | AIST++ packed (24) | 12 | 19.80 [17.41, 22.56] |
+| Bailando VQ-VAE | AIST++ packed (24) | 135 | 15.70 [11.99, 19.95] |
+| MotionGPT tokenizer | HumanML3D canonical (22) | 45 | 20.72 [16.11, 25.66] |
+| T2M-GPT VQ-VAE | HumanML3D canonical (22) | 45 | 22.58 [17.03, 28.13] |
+
+The raw dials compare native reference clips with the decoded clips.
+
+| Method | Energy ρ | Travel ρ | Level ρ | Reach ρ | Upper/lower ρ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RhythmFlow correct actions (archived) | 0.46 [0.15, 0.63] | 0.78 [0.49, 0.90] | 0.60 [0.36, 0.75] | 0.48 [0.23, 0.65] | 0.18 [-0.05, 0.35] |
+| Bailando VQ-VAE | 0.90 [0.70, 0.97] | 0.92 [0.77, 0.97] | 0.57 [0.27, 0.75] | 0.98 [0.93, 0.99] | 0.84 [0.57, 0.94] |
+| MotionGPT tokenizer | 0.73 [0.38, 0.88] | 0.94 [0.80, 0.98] | 0.70 [0.40, 0.88] | 0.74 [0.39, 0.89] | 0.48 [0.11, 0.75] |
+| T2M-GPT VQ-VAE | 0.78 [0.47, 0.91] | 0.94 [0.80, 0.97] | 0.53 [0.15, 0.79] | 0.66 [0.25, 0.87] | 0.50 [0.17, 0.73] |
+
+MotionGPT minus T2M-GPT MPJPE on paired HumanML3D windows is −1.86 cm [−3.63, −0.24]. The 22-joint inputs use the same feature normalization. This comparison tests released tokenizers under domain shift to AIST++.
+
+See the [external baseline protocol and job status](docs/evaluation/external_baselines.md) and [audited tokenizer CSV](docs/evaluation/external_tokenizers.csv) for pairing keys, denominators and the effective bitrate of padded inputs.
+
+### External Prompt and Music Comparisons
+
+MDM (118395), T2M-GPT (118563), and MotionGPT (118565) each produced 834 prompt rows. Respectively, 834, 821, and 810 trajectories cover the full evaluation window. Missing scores from short trajectories are excluded per dial and reported in the coverage table. All saved primary metric CSVs reproduce byte-for-byte on CPU. External versus Phi differences pair by dataset, sequence ID, start and seed, with sequence-clustered 95% percentile bootstrap intervals. All external model/form combinations have lower pooled pointwise hit estimates on the five dials. For travel, external minus Phi spans −51.5 to −33.3 percentage points across the six combinations and all six intervals lie below zero. Dataset-specific level calibration, the different body geometry and text-domain transfer limit interpretation.
+
+Bailando (119228) produced 40 deterministic rows for 20 AIST++ sequences and two conditioning tracks, covering the same 68 source windows as the AIST++ plan. Its paired music and roughness statistics replay from the saved joints on CPU. On the matched subset, own-track clustering gives Bailando minus RhythmFlow bounce crossover −0.169 [−0.377, 0.062] and own-arm acceleration difference −0.527 [−0.705, −0.352] cm/frame². Sequence clustering remains a sensitivity analysis. Bailando's actor-critic training configuration used target test music. EDGE job 117369 exited in Jukebox initialization because the environment lacked Unidecode. Smoke job 124426 is retained. EDGE results are pending and excluded from this release.
+
+[Complete external results and figures](docs/evaluation/external_baseline_results.md) · [Checkpoints, inference settings, and accounting](docs/evaluation/external_baselines.md)
+
 ### Music paired effects
 
 The outcome is **own-track lock minus swapped-track lock**. Each effect compares this outcome under own-track conditioning with the same outcome under the stated reference. This is a crossover contrast for the swapped reference. Match keys are `sequence_id,start,seed,track,donor_track,n_windows`. Missing or nonfinite pairs are excluded. Valid seed effects are averaged by cluster with 1,000 percentile-bootstrap draws and seed 2026. AIST++ clusters by own track, other subsets by sequence. Reuse of swapped tracks can introduce dependence across clusters. Distinct track IDs do not establish distinct recordings when audio assets were copied under different names.
@@ -169,6 +232,10 @@ Archived preview NPZs support one paired root-relative, motion-centered, Hann-wi
 ### Audio preview validation
 
 The original GIF-derived previews had a 1.8-second timeline for 2.0 seconds of source pose frames. The corrected versions render directly to CFR H.264 from the 60-frame joints NPZs at 30 fps. Frame PTS are 0 through 59/30. The audio crop starts at exactly the representable WAV sample for `start/fps` and encodes as lossless ALAC. FFprobe and decoded PCM checks passed on all six outputs. The synthetic regression test verifies first/last video markers as well as known audio samples at a nonzero source offset and at the last sample. The original WAV members and per-file sample offsets are in `previews/validation.json`. There were no missing requested WAV or NPZ inputs.
+
+## Ablation Studies
+
+Inference-time ablations hold RhythmFlow weights fixed and vary action input, target skeleton, caption and prior context, classifier-free guidance, keyframe sampling, time shifts, sampling steps, and music beat cues. The [README ablation table](README.md#3-ablation-studies) lists variants, metrics, and limitations. Gaussian samplers run with the bridge checkpoint, planner examples, and phase-shift tests are labeled diagnostics. Published external results and separately trained external checkpoints appear under baseline comparisons.
 
 ## Deliverables, verification and reproduction
 
@@ -270,5 +337,9 @@ G="$W/generator.pt"
 ```
 
 The matched Stage 1 comparison requires a verified Stage 1 EMA checkpoint with the same skeleton vocabulary and packed normalization contract. Record its actual step and SHA-256 before use. Expected output is 1,668 rows (278 windows × 3 seeds × condition/pin). Use the same packed store and mask as archived bridge and SLERP. After checkpoint verification, the options are `--parts keyframes --samplers condition pin --windows 2 --steps 5 --batch-size 16 --seeds 0 1 2 --ckpt "$STAGE1" --out "$FUTURE/stage1_keyframes"` with the same `eval_motion.py` entry point and test split. The diagnostic flag applies only to bridge-checkpoint Gaussian experiments.
+
+## Limitations and Future Work
+
+EDGE music evaluation remains pending. The matched Stage 1 sampler comparison requires a separately verified EMA checkpoint. Qin local seam acceleration requires a matching future-key protocol. SAN and R2ET transfer require compatible rigs and user-approved training. Prompt baselines retain the 22-joint and missing-output qualifications. Music comparisons retain the Bailando test-music exposure caveat. Tokenization comparisons retain their distinct joint spaces and bitrates. Articulation spectral distances and music roughness remain limitations of the evaluated methods.
 
 Future work includes verified builder and training logs, a matched Stage 1 checkpoint, and a validated external feature encoder if learned-feature distribution scores are needed. Contextual genre accuracy and blind evaluations of music quality remain open. The legacy small Transformer comparison is optional unless the paper claims an advantage over that baseline.
