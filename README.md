@@ -53,91 +53,164 @@ prompt ──(planner, optional)──► one caption per 2 s ──(language mo
 
 Longer clips are chained: the last 4 frames of one window are the exact first frames of
 the next, so windows join without blending.
-## Archived Test Evaluation with CPU Corrections
 
-The baseline evaluations and inference-time ablation studies were conducted using the shipped pretrained checkpoints, without additional model training. The evaluation covers 139 test sequences across five datasets.
+## 1. Experimental Setup
 
-The tables in this section describe archived inference run 67022732. The [final evaluation summary](FINAL_EVALUATION_SUMMARY.md) reports the corrected results from targeted run 2811 separately. The [provenance audit](EVALUATION_PROVENANCE.md) records which calibration steps can be reproduced.
+The final evaluation uses pretrained checkpoints for inference, deterministic baselines, and CPU analysis. Evaluation added no training or fine-tuning. **Corrected** results come from targeted test run 2811. **Archived** results come from test run 67022732, including the LaFAN1 benchmark and the Phi controls reused on identical caption windows. Sampler, guidance, and timing **diagnostics** are identified separately. The [final evaluation summary](FINAL_EVALUATION_SUMMARY.md), [provenance audit](EVALUATION_PROVENANCE.md), and [audited tables and figure index](docs/evaluation/figures/README.md) describe the protocols and results.
 
-### Latent Action Reconstruction
+| Dataset | Test sequences | Motion and short keyframe windows | Caption windows |
+| --- | ---: | ---: | ---: |
+| AIST++ | 20 | 40 | 20 |
+| FineDance | 19 | 38 | 19 |
+| Motorica | 14 | 28 | 14 |
+| LaFAN1 | 13 | 26 | 13 |
+| 100STYLE | 73 | 146 | 73 |
+| **Total** | **139** | **278** | **139** |
 
-Mean joint error (cm), lower is better.
+The motion and caption suites use 60-frame clips at 30 fps. The transfer suite has 386 source-window/target assignments across eight dataset pairs. The separate LaFAN1 Subject 5 benchmark has 2,232 window starts per gap across 13 sequences. The music evaluation uses 218 source windows across 50 sequences on AIST++, FineDance, and Motorica. Forty sequences have BPM- and beat-count-matched donors.
 
-| Dataset | Correct actions | Wrong actions | No actions |
-|---|---:|---:|---:|
-| AIST++ | **19.80** | 38.97 | 34.02 |
-| FineDance | **18.15** | 34.73 | 28.49 |
-| Motorica | **20.30** | 37.47 | 32.58 |
-| LaFAN1 | **27.16** | 124.17 | 97.98 |
-| 100STYLE | **15.62** | 84.61 | 70.97 |
+- **Checkpoints.** The EMA generator is `weights/generator.pt` at step 254,000 with bridge step 100,000. The Phi-4-mini LoRA prior is `weights/prior.pt` at step 10,000 with the `bridge_loo` cache tag. Caption-only retrieval uses cached training-donor codes and the same generator. The checkpoint configuration excludes Motorica from gradient training. Motorica contributed to packed normalization, and the provenance audit limits claims of complete data isolation.
+- **Pairing and seeds.** Most stochastic comparisons use five Euler network evaluations and reuse noise from the same source sequence, window start, and seed. Reconstruction, caption retrieval, and music use noise seeds 0, 1, and 2. Corrected transfer uses seed 0, target-assignment seed 111, and the same donor seeds as corrected wrong-action reconstruction (101, 202, and 303). The matched music donor seed is 404. Deterministic baselines and diagnostic subsets are labeled in their tables.
+- **Metrics.** We report mean per-joint position error (MPJPE), source ID recovery, seed diversity, contact-masked foot skating, and normalized articulation power-spectrum distance. Keyframe metrics include landing error, seam acceleration, and the LaFAN1 position, quaternion, and power-spectrum metrics (L2P, L2Q, NPSS). Transfer uses Spearman rank correlation. Prompt evaluation uses requested-attribute hit rates and teacher-forced bits per action. Music evaluation measures beat-lock specificity and motion roughness.
+- **Uncertainty.** Brackets give pointwise 95% percentile bootstrap confidence intervals from 1,000 draws with seed 2026. Repeated noise seeds and donor assignments stay within source-sequence clusters. AIST++ music uses own-track clusters for the primary analysis and reports sequence clustering as a sensitivity check. Reused donors or targets may introduce dependence across clusters. Intervals use no multiple-comparison adjustment.
 
-Reference latent actions consistently improve motion reconstruction across all five datasets. Cross-skeleton experiments also demonstrate the transfer of kinematic attributes, particularly travel and body height.
+## 2. Baseline Comparisons
 
-### Keyframe In-betweening
+| Research task | RhythmFlow method | Comparisons and controls | Main metric | Main result | Status |
+| --- | --- | --- | --- | --- | --- |
+| Motion reconstruction | Generate with correct latent actions | Wrong actions and no actions | MPJPE | Correct actions reduce joint error on all five datasets. | Corrected test complete |
+| Motion in-betweening | Keyframe bridge | SLERP and zero velocity | L2P, L2Q, NPSS, landing and seam acceleration | The bridge improves long-gap LaFAN1 errors. Bridge and SLERP both land exactly on the short-window test. | Archived benchmark and CPU seam audit complete |
+| Cross-skeleton transfer | Generate on the target from source latent actions | Direct retargeting, same-body generation, wrong actions and no actions | Spearman correlation across five dials | Travel retains source order in several transfers. Direct retargeting has full source-motion access. | Corrected test complete |
+| Text-to-motion | Phi with caption text | Caption-only retrieval, no text, oracle reference actions | Requested-attribute hit rate | Phi has a higher travel point estimate. Caption-only retrieval leads on reach in the paired pointwise interval. | Corrected retrieval with matched archived controls complete |
+| Music-conditioned motion | Own-track beat-shaped noise | Ordinary noise, swapped-track noise and post-hoc retiming | Bounce specificity and acceleration | FineDance and Motorica show matched-track specificity at mix 0.2, with higher acceleration than ordinary noise. | Corrected matched test complete |
 
-LaFAN1 Subject 5 benchmark, L2P (lower is better).
+### Motion In-betweening
 
-| Gap (frames) | Zero velocity | SLERP | RhythmFlow |
-|---|---:|---:|---:|
-| 5 | 1.523 | 0.373 | **0.350** |
-| 15 | 3.694 | 1.249 | **0.814** |
-| 30 | 6.600 | 2.316 | **1.522** |
-| 45 | 9.329 | 3.447 | **2.297** |
+The archived **LaFAN1 Subject 5** benchmark compares the RhythmFlow Keyframe Bridge with SLERP and zero velocity at four gap lengths. L2P and L2Q are window-weighted. NPSS uses reference spectral-power weighting. All three metrics favor lower values.
 
-The keyframe bridge achieves zero landing error and improves reconstruction compared with SLERP, particularly for longer gaps. The evaluation report documents the benchmark protocol and context differences.
+| Gap (frames) | Method | L2P [95% CI] | L2Q [95% CI] | NPSS [95% CI] |
+| --- | ---: | ---: | ---: | ---: |
+| 5 | Zero velocity | 1.523 [1.329, 1.761] | 0.563 [0.511, 0.624] | 0.0053 [0.0043, 0.0064] |
+| 5 | SLERP | 0.373 [0.320, 0.431] | 0.219 [0.193, 0.250] | 0.0023 [0.0018, 0.0029] |
+| 5 | Bridge | 0.350 [0.316, 0.390] | 0.205 [0.180, 0.232] | 0.0024 [0.0019, 0.0030] |
+| 15 | Zero velocity | 3.694 [3.221, 4.319] | 1.097 [0.999, 1.199] | 0.0522 [0.0423, 0.0638] |
+| 15 | SLERP | 1.249 [1.112, 1.423] | 0.617 [0.549, 0.700] | 0.0391 [0.0303, 0.0487] |
+| 15 | Bridge | 0.814 [0.713, 0.918] | 0.458 [0.399, 0.514] | 0.0314 [0.0236, 0.0398] |
+| 30 | Zero velocity | 6.600 [5.646, 7.836] | 1.506 [1.388, 1.648] | 0.2318 [0.1906, 0.2795] |
+| 30 | SLERP | 2.316 [2.088, 2.589] | 0.976 [0.877, 1.095] | 0.2013 [0.1586, 0.2498] |
+| 30 | Bridge | 1.522 [1.381, 1.647] | 0.756 [0.681, 0.835] | 0.1586 [0.1221, 0.1911] |
+| 45 | Zero velocity | 9.329 [7.919, 11.218] | 1.813 [1.669, 1.984] | 0.4918 [0.4117, 0.5883] |
+| 45 | SLERP | 3.447 [3.045, 4.047] | 1.246 [1.119, 1.401] | 0.4493 [0.3722, 0.5475] |
+| 45 | Bridge | 2.297 [2.107, 2.501] | 1.046 [0.947, 1.141] | 0.3838 [0.3056, 0.4716] |
 
-### Prompt Conditioning
+The bridge improves L2P and L2Q over SLERP at the evaluated gaps. At 5 frames the bridge has a slightly higher NPSS point estimate than SLERP, and their intervals overlap. See the [LaFAN1 benchmark curves](docs/evaluation/figures/04_lafan1_benchmark.pdf).
 
-Attribute hit rate (%), higher is better.
+On the separate 278-window test (two keyframes at each end), **bridge and SLERP both have 0 cm landing error** in all five datasets. Below, seam acceleration is a CPU estimate obtained from archived ratios and decoded reference acceleration.
 
-| Attribute | No text | Phi + text | Oracle actions |
-|---|---:|---:|---:|
-| Energy | 31.7 | 49.7 | 45.3 |
-| Travel | 23.6 | 69.6 | 72.2 |
-| Level | 13.8 | 33.7 | 35.7 |
-| Reach | 36.6 | 37.5 | 40.8 |
-| Upper/lower | 30.6 | 40.8 | 39.6 |
+| Dataset | Bridge seam (cm/frame²) [95% CI] | SLERP seam (cm/frame²) [95% CI] |
+| --- | ---: | ---: |
+| AIST++ | 1.185 [0.896, 1.472] | 0.776 [0.577, 0.961] |
+| FineDance | 0.687 [0.590, 0.797] | 0.474 [0.409, 0.542] |
+| Motorica | 1.134 [1.000, 1.258] | 0.554 [0.444, 0.665] |
+| LaFAN1 | 1.302 [1.165, 1.461] | 0.974 [0.818, 1.131] |
+| 100STYLE | 0.738 [0.662, 0.816] | 0.545 [0.467, 0.622] |
 
-Text conditioning substantially improves travel, energy, and level control. The oracle-action comparison suggests that limitations in the latent representation and generator may contribute to the remaining control errors.
+The [keyframe figure](docs/evaluation/figures/05_keyframe_landing_seams.pdf) separates bridge and SLERP from Gaussian sampler diagnostics. The matched Stage 1 Gaussian comparison is pending a verified EMA checkpoint.
 
-### Music Conditioning
+### Cross-skeleton Transfer
 
-Beat-shaped noise produces track-specific changes in bounce synchronization without additional training.
+Corrected run 2811 excludes the source and all three action donors from the transfer target and evaluates fresh controls on paired targets. **Direct joint-name retargeting reads the source motion.** It copies local rotations by joint name and scales root displacement, so its inputs contain more detail than latent-action codes. The same-body condition reconstructs on the source skeleton. Wrong-action estimates average the three donor-specific correlations.
 
-| Dataset | Mixing coefficient | Bounce specificity | Acceleration vs. real |
-|---|---:|---:|---:|
-| AIST++ | 0.3 | 0.30 | 2.85x |
-| FineDance (street) | 0.2 | 0.41 | 1.08x |
-| Motorica | 0.2 | 0.61 | 1.25x |
+The table shows an example corrected transfer, AIST++ → FineDance (40 windows from 20 source sequences). Each cell is the correlation between source and output on the named dial.
 
-Stronger beat conditioning generally improves bounce synchronization while increasing motion roughness. These results do not establish full-body synchronization or improved naturalness.
+| Dial (Spearman ρ [95% CI]) | Correct | Wrong | No actions | Same body | Direct retarget |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Energy | 0.17 [-0.10, 0.39] | 0.03 [-0.19, 0.24] | -0.16 [-0.42, 0.11] | 0.48 [0.19, 0.65] | 0.99 [0.96, 1.00] |
+| Travel | 0.77 [0.51, 0.91] | -0.03 [-0.28, 0.26] | 0.13 [-0.20, 0.45] | 0.75 [0.45, 0.91] | 1.00 [1.00, 1.00] |
+| Level | 0.45 [0.12, 0.72] | 0.17 [-0.15, 0.41] | 0.04 [-0.28, 0.33] | 0.61 [0.30, 0.77] | 1.00 [1.00, 1.00] |
+| Reach | 0.46 [0.11, 0.71] | 0.02 [-0.31, 0.32] | 0.18 [-0.20, 0.52] | 0.51 [0.20, 0.73] | 1.00 [0.98, 1.00] |
+| Upper/lower | 0.24 [-0.26, 0.67] | 0.07 [-0.23, 0.35] | 0.03 [-0.36, 0.45] | 0.18 [-0.07, 0.41] | 0.99 [0.96, 1.00] |
 
-### Evaluation Scripts
+The [five-dial transfer heatmaps](docs/evaluation/figures/03_transfer_dials.pdf) cover all eight dataset pairs and display pointwise intervals. The [transfer CSV](docs/evaluation/transfer.csv) includes individual donors and paired differences. These correlations measure descriptor preservation. They provide limited evidence about naturalness or fidelity to a reference target motion.
 
-- [Motion generation and keyframes](experiments/eval_motion.py)
-- [Prompt conditioning](experiments/eval_prompt.py)
-- [Music conditioning](experiments/eval_beats.py)
-- [Statistical analysis](experiments/eval_summary.py)
-- [Great Lakes evaluation job](experiments/eval_job.sh)
+### Text-to-Motion
 
-## Final Targeted Test Evaluation
+The corrected caption-only lookup ranks eligible training captions using only the requested action and attributes. Its outputs are matched to archived Phi text, Phi with text dropped, and oracle reference actions on the same 139 windows and noise seeds (417 rows per condition). Only windows requesting a given dial contribute to its hit rate. Brackets give pointwise 95% intervals for all arms and paired differences.
 
-The [release tables and figures](docs/evaluation/README.md) summarize the corrected test evaluation from job 2811. The archived tables above retain their original protocols.
+| Dial | Valid pairs / sequences | No text, % | Phi text, % | Caption retrieval, % | Oracle, % | Retrieval minus Phi, pp [95% CI] |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Energy | 300 / 100 | 31.7 [24.3, 38.0] | 49.7 [41.3, 57.7] | 51.3 [42.3, 60.3] | 45.3 [37.0, 54.0] | 1.7 [-4.7, 8.3] |
+| Travel | 309 / 103 | 23.6 [18.8, 28.8] | 69.6 [63.8, 75.7] | 62.1 [53.7, 70.6] | 72.2 [64.4, 79.6] | -7.4 [-16.2, 1.9] |
+| Level | 297 / 99 | 13.8 [10.1, 17.5] | 33.7 [27.3, 39.4] | 29.3 [22.9, 36.0] | 35.7 [28.6, 43.4] | -4.4 [-10.8, 2.0] |
+| Reach | 309 / 103 | 36.6 [29.4, 44.3] | 37.5 [30.4, 45.0] | 45.0 [37.2, 52.8] | 40.8 [33.7, 48.2] | 7.4 [2.3, 12.6] |
+| Upper/lower | 333 / 111 | 30.6 [25.2, 36.6] | 40.8 [34.8, 47.2] | 39.9 [33.3, 46.5] | 39.6 [33.3, 45.9] | -0.9 [-7.5, 5.4] |
 
-- **Verified and recomputed.** Replayed packed normalization and prior audio statistics, audited donor reuse, recomputed paired music effects and handcrafted distribution metrics, and rendered six frame-exact 30 fps previews.
-- **Implemented and CPU-verified.** Caption-only retrieval, seeded cross-sequence action donors and target exclusions, tempo-matched audio planning, and checkpoint–sampler compatibility checks.
-- **Verified GPU inference.** Job 2811 completed 417 caption-only retrieval windows, 2,502 wrong-action windows, 2,702 transfer rows, 1,250 music rows, and 1,668 correct/none spectral fidelity rows with 1,112 associated diversity rows. The new paired tables include sequence-clustered intervals and an AIST++ own-track analysis. The archived retrieval baseline retains the name `retrieval_gt_dial` because it accessed continuous ground-truth dials.
-- **Targeted findings.** Correct actions reduced joint error versus every wrong-donor and no-action control at the dataset level. Wrong-versus-correct spectral intervals included zero on AIST++ and Motorica. Caption-only retrieval scored 45.0% on reach versus 37.5% for archived Phi text, with a paired difference of 7.4 percentage points [2.3, 12.6]. The other four dial intervals included zero. At mix 0.2, matched-track crossover effects favored own-track conditioning on FineDance and Motorica. The AIST++ result was sensitive to cluster choice. Absolute acceleration increased versus ordinary noise in all three music datasets.
-- **Blocked or future work.** Matched Stage 1 Gaussian samplers require a verified Stage 1 EMA checkpoint. Learned-feature FID/FMD requires an appropriate pretrained evaluation encoder and matching trajectories. Perceptual musicality has no blind evaluation.
-- **Motorica scope.** Both checkpoint argument sets exclude Motorica. Exact CPU replay establishes Motorica participation in packed normalization, and replay supports its participation in packed dial quantiles. The original bridge-curve fit scope is unresolved. Use the recorded training exclusion rather than claiming full preprocessing isolation.
+Caption-only retrieval outperforms Phi on **reach by 7.4 percentage points [2.3, 12.6]** in the paired pointwise interval. The other four intervals include zero. The archived `retrieval_gt_dial` arm used ground-truth dials to pick donors and remains a separate diagnostic in the [retrieval CSV](docs/evaluation/retrieval.csv). The [prompt figure](docs/evaluation/figures/06_prompt_hit_rates.pdf) shows the clean comparison.
 
-### Selected evaluation figures
+### Music-conditioned Motion
 
-[Figure index, vector PDFs, and reproducibility](docs/evaluation/figures/README.md)
+Beat-shaped noise injects beat-phase information while holding source actions fixed. The ordinary-noise arm omits that cue. Swapped-track conditioning uses a distinct track from the same dataset and split, matched where possible within 10 BPM and two interior beats. Post-hoc retiming warps finished motion toward beats from the own or swapped track. Run 2811 includes 1,250 sequence-level rows. The primary table uses the 40 matched sequences and mix 0.2.
 
-| Motion reconstruction | Prompt conditioning | Music synchronization and roughness |
-| --- | --- | --- |
-| [![Corrected MPJPE across datasets](docs/evaluation/figures/01_motion_mpjpe.png)](docs/evaluation/figures/01_motion_mpjpe.pdf) | [![Matched prompt hit rates and caption retrieval effects](docs/evaluation/figures/06_prompt_hit_rates.png)](docs/evaluation/figures/06_prompt_hit_rates.pdf) | [![Matched beat specificity and acceleration trade-off](docs/evaluation/figures/13_music_tradeoff.png)](docs/evaluation/figures/13_music_tradeoff.pdf) |
+| Dataset | Pairs / clusters | Crossover vs swapped [95% CI] | Crossover vs ordinary [95% CI] | Acceleration vs ordinary (cm/frame²) [95% CI] |
+| --- | ---: | ---: | ---: | ---: |
+| AIST++ | 48 / 8 | 0.164 [-0.039, 0.386] | 0.087 [-0.028, 0.237] | 0.136 [0.109, 0.158] |
+| FineDance | 48 / 16 | 0.578 [0.361, 0.806] | 0.287 [0.143, 0.458] | 0.126 [0.116, 0.135] |
+| Motorica | 24 / 8 | 0.607 [0.275, 0.948] | 0.358 [0.134, 0.574] | 0.142 [0.123, 0.162] |
+
+The bounce crossover compares own-minus-swapped beat lock across conditioning arms. The acceleration comparison uses ordinary noise as its reference. FineDance and Motorica retain positive crossover effects. AIST++ own-track-cluster intervals include zero, and its swapped contrast is sensitive to the cluster unit. Across datasets, the absolute acceleration increase versus ordinary noise rises from 0.025–0.031 cm/frame² at mix 0.1 to 0.308–0.337 cm/frame² at mix 0.3. Own-track post-hoc retiming has bounce-specificity intervals that include zero in all three matched subsets. See the [music trade-off figure](docs/evaluation/figures/13_music_tradeoff.pdf) and [music CSV](docs/evaluation/music.csv) for both retiming arms, dose settings, and sensitivity analyses. Phase-shifting real motion can also move the lock metric. Perceptual musicality remains untested.
+
+## 3. Ablation Studies
+
+These are **inference-time ablations or diagnostics**. Sampling, conditioning, and scoring vary while the pretrained model weights stay fixed. The bridge-versus-Gaussian comparisons on the bridge checkpoint characterize sampler compatibility. An architecture-level comparison would require independently verified matched checkpoints.
+
+| Component or variable | Variants | Research question | Metrics | Main finding | Limitation |
+| --- | --- | --- | --- | --- | --- |
+| Latent-action input | Correct, wrong, no actions; three wrong-donor seeds | Do source-matched actions improve motion? | MPJPE, recovery, seed diversity, skating, articulation spectral distance | Correct actions reduce MPJPE throughout the corrected test. Spectral effects vary by dataset. | Seed diversity is distance from seed 0. Contact skating requires reference contacts. |
+| Source actions and target body | Correct, wrong, none, same body, direct retarget | Which source descriptors survive the change of skeleton? | Five Spearman dial correlations | Travel is retained in several corrected cells. | Direct retargeting reads source motion. Shared targets and donors can couple clusters. |
+| Keyframe sampling | Bridge, SLERP, Gaussian condition, pin, guide and direct noise optimization (DNO) | Does the sampler preserve endpoints and avoid abrupt seams? | Landing, MPJPE, whole-clip and seam acceleration | Bridge and SLERP reach exact endpoints. Gaussian sampler mismatch can produce large seams. | Guide/DNO cover one window per dataset. The matched Stage 1 test is pending. |
+| Sampling budget and time shifts | 2/5/10 Euler evaluations; 15/30-frame shifts | Do extra evaluations improve reconstruction? Does shifting the input commute with generation? | MPJPE, relative equivariance error | More steps did not reliably lower error on the first-batch subset. Time shifts produce nonzero error. | Historical diagnostic with 80 windows at seed 0. |
+| Caption and action information | Phi text, no text, caption-only retrieval, oracle actions | How much does the prompt improve control? | Requested-dial hit rates | Text helps travel, energy, and level in the archived controls. The corrected retrieval reach result favors lookup. | Oracle replay also has weak reach. A single bottleneck is unresolved. |
+| Prior context | No text, music only, previous only, text only, text plus previous, all context | Which inputs reduce uncertainty in action prediction? | Teacher-forced bits/action | Pooled text-only loss is 3.891 [3.672, 4.101] versus 4.692 [4.507, 4.873] without context. | Previous actions are reference tokens. The loss measures token prediction. |
+| Classifier-free guidance | Baseline Phi text, text guidance 3, action guidance 2.5, both | Does stronger guidance improve dial adherence? | Hit rate and paired change | Combined guidance improves level by 16.2 [5.1, 28.3] percentage points. Travel and reach intervals include zero. | Historical seed-0 comparison. |
+| Counterfactual prompt wording | Four ordinal levels for each of five dials | Do requested levels order generated motion? | Spearman correlation and exact hit rate | Travel response is consistent in the archived sweep. Other dials vary by dataset. | Two action labels per dataset. Intervals are unstable with few clusters. |
+| Prompt planner | Direct free-form text versus generated captions | Does rewriting prompts improve control? | Requested-dial hits and planner fallback | Planned prompts got 4/6 AIST++ travel and 2/6 LaFAN1 level hits, versus 0/6 in each direct case. | Two handwritten examples. Open-vocabulary performance and genre accuracy remain unverified. |
+| Beat cue and track identity | Own track, swapped track, ordinary noise; mixes 0.1/0.2/0.3 | Are responses track-specific, and what is the roughness cost? | Bounce, foot and body lock; acceleration, beat alignment and code recovery | Matched bounce specificity is supported for FineDance and Motorica at mix 0.2. Acceleration increases with stronger mixing. | AIST++ depends on the cluster unit. Lock scores have limited perceptual interpretation. |
+| Beat timing controls | Real motion phase-shifted toward the swapped track; own/swapped post-hoc retiming | Can editing motion timing change the synchronization score? | Bounce specificity and motion roughness | Phase shifts can change measured lock. Post-hoc retiming does not consistently yield positive own-track specificity. | Computational controls use the recorded clips and tracks. |
+
+### Motion reconstruction and quantitative diagnostics
+
+Corrected run 2811 MPJPE, with pointwise 95% intervals.
+
+| Dataset | Correct MPJPE, cm | Wrong MPJPE, cm | No-action MPJPE, cm | Wrong minus correct, cm [95% CI] |
+| --- | ---: | ---: | ---: | ---: |
+| AIST++ | 19.80 [17.47, 22.45] | 43.04 [32.91, 54.22] | 34.02 [26.32, 44.18] | 23.24 [14.91, 32.46] |
+| FineDance | 18.15 [15.92, 20.57] | 33.31 [28.98, 37.87] | 28.49 [24.38, 33.34] | 15.16 [11.96, 18.64] |
+| Motorica | 20.30 [18.63, 21.98] | 37.59 [34.17, 41.21] | 32.58 [27.82, 37.62] | 17.29 [14.93, 19.77] |
+| LaFAN1 | 27.16 [23.97, 30.22] | 117.72 [106.14, 129.95] | 97.98 [85.45, 111.19] | 90.56 [77.71, 103.34] |
+| 100STYLE | 15.62 [14.30, 16.96] | 92.14 [85.35, 98.57] | 70.97 [64.16, 78.02] | 76.53 [70.41, 82.12] |
+
+The 2,502 corrected wrong-action rows reuse 834 correct and 834 no-action fidelity rows across matched source windows and seed assignments. The 1,112 diversity rows compare seeds 1 and 2 against seed 0 for correct and no-action arms. The [wrong-action figure](docs/evaluation/figures/02_wrong_action_effects.pdf) separates pooled and donor-specific intervals. The [articulation spectra figure](docs/evaluation/figures/11_articulation_spectra.pdf) shows that wrong-minus-correct spectral intervals include zero on AIST++ and Motorica.
+
+Codebook coverage, distribution distances, and foot skating are complementary descriptors. The [code usage](docs/evaluation/figures/09_code_usage.pdf) and [diversity and skating](docs/evaluation/figures/10_diversity_skate.pdf) figures label their cohorts and denominators. The CPU [handcrafted distribution analysis](docs/evaluation/figures/14_handcrafted_distributions.pdf) uses train-IQR scaling for five dial distances and reference-median scaling for acceleration. Learned-feature FID/FMD remains unavailable.
+
+### Evaluation artifacts and reproduction
+
+| Figure group | Publication figures |
+| --- | --- |
+| Reconstruction and transfer | [MPJPE](docs/evaluation/figures/01_motion_mpjpe.pdf), [wrong-action effects](docs/evaluation/figures/02_wrong_action_effects.pdf), [transfer dials](docs/evaluation/figures/03_transfer_dials.pdf) |
+| In-betweening | [LaFAN1 benchmark](docs/evaluation/figures/04_lafan1_benchmark.pdf), [landing and seams](docs/evaluation/figures/05_keyframe_landing_seams.pdf) |
+| Language and guidance | [Prompt hits](docs/evaluation/figures/06_prompt_hit_rates.pdf), [prior bits](docs/evaluation/figures/07_prior_bits.pdf), [guidance](docs/evaluation/figures/08_guidance.pdf) |
+| Motion diagnostics and distributions | [Code recovery and coverage](docs/evaluation/figures/09_code_usage.pdf), [diversity and skating](docs/evaluation/figures/10_diversity_skate.pdf), [articulation spectra](docs/evaluation/figures/11_articulation_spectra.pdf), [sampling and equivariance](docs/evaluation/figures/12_sampling_equivariance.pdf), [handcrafted distances](docs/evaluation/figures/14_handcrafted_distributions.pdf) |
+| Music | [Synchronization and roughness](docs/evaluation/figures/13_music_tradeoff.pdf) |
+
+[![Corrected MPJPE across datasets](docs/evaluation/figures/01_motion_mpjpe.png)](docs/evaluation/figures/01_motion_mpjpe.pdf)
+[![Matched prompt hit rates and caption retrieval effects](docs/evaluation/figures/06_prompt_hit_rates.png)](docs/evaluation/figures/06_prompt_hit_rates.pdf)
+[![Matched beat specificity and acceleration trade-off](docs/evaluation/figures/13_music_tradeoff.png)](docs/evaluation/figures/13_music_tradeoff.pdf)
+
+The [evaluation supplement](docs/evaluation/README.md) has the original publication figures and complete aggregate CSVs. The [figure index](docs/evaluation/figures/README.md) has captions, source labels, and commands to regenerate all 14 figures. The CPU audit replayed normalization and prior audio statistics and validated six 30 fps frame-aligned audio previews. The [final evaluation summary](FINAL_EVALUATION_SUMMARY.md) preserves the legacy wrong-donor and non-tempo-matched music tables, along with reproduction commands. See [Remaining Limitations and Future Work](#remaining-limitations-and-future-work) for pending comparisons and optional extensions.
+
+- Inference entry points include [motion and keyframes](experiments/eval_motion.py), [prompt conditioning](experiments/eval_prompt.py), and [music conditioning](experiments/eval_beats.py).
+- Analysis and execution entry points include [archived statistics](experiments/eval_summary.py), [targeted audit](experiments/eval_targeted_audit.py), and the [Great Lakes job script](experiments/eval_job.sh).
 
 ## Historical Results
 
