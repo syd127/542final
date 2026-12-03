@@ -80,7 +80,7 @@ def music(data, output):
             and r["comparison"] in ("absolute", "within_model")}
     models = {"rhythmflow": ("RhythmFlow", "beat_own_0.2"), "edge": ("EDGE", "edge_own"),
               "bailando": ("Bailando", "bailando_own")}
-    fig, axs = plt.subplots(1, 2, figsize=(8.4, 2.8), layout="constrained")
+    fig, axs = plt.subplots(1, 3, figsize=(11.3, 3.0), layout="constrained")
     y, labels = [], []
     for model, (name, arm) in models.items():
         if (model, arm, "accel_ratio") not in rows:
@@ -89,10 +89,13 @@ def music(data, output):
         y.append(len(y))
         mark(axs[0], y[-1], rows[model, "own_minus_swapped", "bounce_own_minus_wrong"], COLORS[model], scale=1)
         mark(axs[1], y[-1], rows[model, arm, "accel_ratio"], COLORS[model], scale=1)
-    for ax, label, reference in zip(
-        axs, ("Bounce-lock crossover", "Own-arm acceleration / real motion"), (0, 1)
-    ):
-        ax.set_yticks(y, labels)
+        mark(axs[2], y[-1], rows[model, arm, "accel_cm_per_frame2"], COLORS[model], scale=1)
+    for index, (ax, label, reference) in enumerate(zip(
+        axs,
+        ("Bounce-lock crossover", "Own-arm acceleration / real motion", "Own-arm acceleration (cm/frame²)"),
+        (0, 1, 0),
+    )):
+        ax.set_yticks(y if index == 0 else [], labels if index == 0 else [])
         ax.invert_yaxis()
         ax.set_xlabel(label)
         ax.axvline(reference, color=".45", linestyle="--", linewidth=.9)

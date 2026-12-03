@@ -1,6 +1,6 @@
 # RhythmFlow evaluation figure index
 
-The 14 figures use verified evaluation outputs. Every figure has a vector PDF for publication and a 300 dpi PNG for preview. The two earlier figures in the [evaluation supplement](../README.md) are retained. The [final evaluation summary](../../../FINAL_EVALUATION_SUMMARY.md) and [provenance audit](../../../EVALUATION_PROVENANCE.md) give checkpoint identities, splits, seeds, and evaluation constraints.
+The 14 core figures use verified evaluation outputs. Every figure has a vector PDF for publication and a 300 dpi PNG for preview. A supplementary external music figure is listed below. The two earlier figures in the [evaluation supplement](../README.md) are retained. The [final evaluation summary](../../../FINAL_EVALUATION_SUMMARY.md) and [provenance audit](../../../EVALUATION_PROVENANCE.md) give checkpoint identities, splits, seeds, and evaluation constraints.
 
 ## Figures
 
@@ -41,3 +41,9 @@ python -B docs/evaluation/figures/plot_evaluation.py --data /tmp/rhythmflow-plot
   --targeted "$RF/eval/targeted-4826a6f.B2PJd4/analysis-verified"
 cmp /tmp/rhythmflow-plot-data.csv docs/evaluation/figures/plot_data.csv
 ```
+
+## Supplementary external baseline figure
+
+| Figure | Data source and experimental conditions | Interpretation |
+| --- | --- | --- |
+| **External AIST++ music comparison** · [PDF](external_music_sync_roughness.pdf) · [PNG](external_music_sync_roughness.png) | External aggregate `external_music.csv`, matched assignments from run 2811, and EDGE job 158153. RhythmFlow and EDGE use three seeds; Bailando is deterministic. Sixteen sequences and eight own-track clusters in the primary subset. | The figure shows within-model bounce-lock crossover, own-arm acceleration ratio, and absolute acceleration with pointwise 95% track-bootstrap intervals. Crossover intervals overlap zero; EDGE has higher acceleration under this metric. Protocol and training-data exposure differ across models. |

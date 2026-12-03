@@ -104,6 +104,19 @@ def main():
                         output.append(meta | dict(condition="own_minus_swapped", comparison="contrast_minus_rhythmflow",
                                                   reference="rhythmflow") |
                                       average(actual, metric, unit, KEYS, index(contrasts["rhythmflow"], KEYS)))
+                    if model == "edge":
+                        other = local["bailando"]
+                        other_arms = ("bailando_own", "bailando_wrong")
+                        other_contrast = index(contrasts["bailando"], KEYS)
+                        for arm_index, arm in enumerate(arms):
+                            actual_arm = [r for r in rows if r["condition"] == arm]
+                            reference_arm = index([r for r in other if r["condition"] == other_arms[arm_index]], KEYS)
+                            output.append(meta | dict(condition=arm, comparison="arm_minus_bailando",
+                                                      reference=other_arms[arm_index]) |
+                                          average(actual_arm, metric, unit, KEYS, reference_arm))
+                        output.append(meta | dict(condition="own_minus_swapped", comparison="contrast_minus_bailando",
+                                                  reference="bailando") |
+                                      average(actual, metric, unit, KEYS, other_contrast))
     if args.out.exists():
         raise FileExistsError(args.out)
     write_rows(args.out, output)

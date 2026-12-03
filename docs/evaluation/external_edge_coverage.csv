@@ -1,0 +1,5 @@
+source_run,dataset,model,condition,subset,expected_rows,actual_rows,unique_sequences,source_windows,unique_own_tracks,seed_values,finite_bounce_lock_own,finite_accel_ratio,finite_accel_cm_per_frame2,unavailable_beat_lock_rows,pairing_key,primary_bootstrap_unit,sensitivity_bootstrap_unit,bootstrap_draws,stats_seed
+158153,aistpp,EDGE,edge_own,all,60,60,20,68,10,0;1;2,54,60,60,6,"dataset,sequence_id,start,track,donor_track,n_windows,seed",track,sequence_id,1000,2026
+158153,aistpp,EDGE,edge_own,matched,48,48,16,54,8,0;1;2,48,48,48,0,"dataset,sequence_id,start,track,donor_track,n_windows,seed",track,sequence_id,1000,2026
+158153,aistpp,EDGE,edge_wrong,all,60,60,20,68,10,0;1;2,54,60,60,6,"dataset,sequence_id,start,track,donor_track,n_windows,seed",track,sequence_id,1000,2026
+158153,aistpp,EDGE,edge_wrong,matched,48,48,16,54,8,0;1;2,48,48,48,0,"dataset,sequence_id,start,track,donor_track,n_windows,seed",track,sequence_id,1000,2026

@@ -1,0 +1,54 @@
+{
+  "status": "CPU-audited completed inference",
+  "job_id": 158153,
+  "job_state": "COMPLETED",
+  "exit_code": "0:0",
+  "elapsed_seconds": 409,
+  "allocated_gpus": 1,
+  "source_commit": "09cd0ba17cabf2ecf8ddd5d73ab8f351f674b500",
+  "adapter_sha256": "27dbc1ed4f74238aa1612fd494d2994b8ed88037e69a485abd8f5fa4c985330e",
+  "upstream_edge_commit": "17c3428669ed6733edd9d8c66f7dc62060b8e46d",
+  "checkpoint_sha256": "28ca4ce167bb17c36869b4d021af8762a34c6df034002f61b3bc1c1d0b1b02c7",
+  "plan_sha256": "acb1a1e2e8aa4d515d02cd812fb8d744ea6e1f7ce64d23c0e2206aeb860ab3f4",
+  "motion_archive_count": 120,
+  "motion_archives_generated_in_full_job": 119,
+  "motion_archives_reused_from_smoke_job": 1,
+  "reused_smoke_job_id": 124426,
+  "motion_archive_manifest_sha256": "d7c5b5fadb15e7623a797121c213d4ec6aef1df0514e0de92bed77a1a00f5c3e",
+  "metric_csv_sha256": "2c38cf130d231f6f997e6472fe33e9ad98861e13b554815cf000a269ac4da42b",
+  "metric_rows": 120,
+  "unique_pairing_keys": 120,
+  "conditions": {
+    "edge_own": 60,
+    "edge_wrong": 60
+  },
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "sequences": 20,
+  "source_windows": 68,
+  "feature_crops": 59,
+  "feature_manifest_sha256": "ac6e3ac1b26282bf5360d602ade0bb139fc7d04133d493967e250cdd5dbd4d38",
+  "unavailable_metric_counts": {
+    "bounce_lock_own": 12,
+    "foot_lock_own": 12,
+    "body_lock_own": 12,
+    "bounce_lock_wrong": 12,
+    "foot_lock_wrong": 12,
+    "body_lock_wrong": 12,
+    "bounce_own_minus_wrong": 12,
+    "foot_own_minus_wrong": 12,
+    "body_own_minus_wrong": 12
+  },
+  "unavailable_metric_reason": "The existing lock_depth metric returns NaN with fewer than six interior beats; only the two manifest rows labeled insufficient_interior_beats meet this condition.",
+  "invalid_metrics": 0,
+  "statistics": {
+    "primary_cluster": "track",
+    "sensitivity_cluster": "sequence_id",
+    "bootstrap_draws": 1000,
+    "seed": 2026,
+    "primary_subset": "donor_fallback=matched"
+  }
+}

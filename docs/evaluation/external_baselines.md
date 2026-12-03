@@ -4,7 +4,7 @@ The evaluation checkout starts at RhythmFlow commit `21673b40157ec01f6883f23d216
 
 | External comparison | Evidence and status | Protocol |
 | --- | --- | --- |
-| EDGE | [Author code and weights](https://github.com/Stanford-TML/EDGE) and [MIT license](https://github.com/Stanford-TML/EDGE/blob/main/LICENSE). Checkpoint and Jukebox dependencies cached. Slurm 117369 failed before writing features. The existing environment now imports the missing Unidecode dependency. The one-crop V100 smoke job is 124426. This release excludes EDGE results. | AIST++ only, 20 source sequences, 68 windows and 10 own tracks. Own and swapped audio, seeds 0–2, 120 sequence-level rows. Uses the authors' 5-second, 30 fps Jukebox-conditioned windows with overlap. |
+| EDGE | [Author code and weights](https://github.com/Stanford-TML/EDGE) and [MIT license](https://github.com/Stanford-TML/EDGE/blob/main/LICENSE). Full inference completed in job 158153 after retained smoke job 124426. Original job 117369 failed before feature extraction because `Unidecode` was missing; the existing environment was repaired and reused. | AIST++ only, 20 test sequences, 68 windows and 10 own tracks. Own and swapped audio, seeds 0–2, 120 metric rows. Uses 5-second, 30 fps Jukebox-conditioned windows with overlap. One verified smoke trajectory was reused; 119 were generated in job 158153. |
 | Qin Two-Stage Transformers, Δ-Interpolator, Harvey TGcomplete | [Published LaFAN1 values](external_lafan1.csv). The Qin context and detail checkpoint archive was downloaded and CRC-verified from the [official release](https://github.com/victorqin/motion_inbetweening/releases/tag/v1.0.0). | Literature L2P by gap. No newly measured scores or paired confidence intervals for these models. The released detail-model benchmark uses an additional future frame. The archived RhythmFlow benchmark exposes one future goal, and the short-window seam test uses a 2+2 mask. A fair local seam comparison requires a separately matched conditioning protocol. |
 | MDM | [Author code and weights](https://github.com/GuyTevet/motion-diffusion-model) and [MIT license](https://github.com/GuyTevet/motion-diffusion-model/blob/main/LICENSE). The official 50-step HumanML3D checkpoint generated a CPU smoke sample. Slurm 118395 completed with 834 rows, all scoreable. | Fixed caption and rephrase suite, 50 denoising steps, guidance 2.5. |
 | T2M-GPT | [Author code and weights](https://github.com/Mael-zys/T2M-GPT) and [Apache 2.0 license](https://github.com/Mael-zys/T2M-GPT/blob/main/LICENSE). CPU smoke sample checked the generation path. Slurm 118563 completed with 834 rows, of which 821 are scoreable. Corrected tokenizer evaluation complete. | HumanML3D CLIP text encoder and categorical token sampling. The generation job reads checkpoint-specific Feature Mean and Std. |
@@ -66,11 +66,11 @@ py="$HOME/.venvs/rhythmflow-542final/bin/python"
   --music "$REPORT/external_music.csv" --out "$REPORT/figures"
 ```
 
-Set `REPORT` to a new writable directory under HOME and `PROMPT_AUDITS` to the directory containing the three model audit subdirectories. After EDGE passes validation, include its completed per-run CSV and accounting job ID with `--edge` and `--edge-job-id`. This adds the EDGE rows to the paired comparisons and its points to the music figure.
+Set `REPORT` to a new writable directory under HOME and `PROMPT_AUDITS` to the directory containing the three model audit subdirectories. The completed EDGE metrics are in `docs/evaluation/external_edge_metrics.csv`; the full inference archives and source WAVs remain under HOME and are not distributed. The release aggregate includes all 120 EDGE rows and track- and sequence-clustered statistics.
 
 The release audit preserves exact zero contrasts as valid observations. Its RhythmFlow crossover reproduces the prior audited run 2811 table, including all 48 paired seed rows across 16 matched sequences and eight own-track clusters. The displayed Bailando and between-model crossover intervals use the same finite-observation rule.
 
-The [external result tables and figures](external_baseline_results.md) use completed GPU jobs 118395, 118563, 118565 and 119228. CPU replay of all three primary prompt CSVs and both Bailando CSVs matched byte-for-byte. The paired audits check unique keys and condition/seed coverage and use finite pairs for each metric. EDGE requires the one-crop smoke and then a 120-row full recovery. No completed GPU job was repeated. The optional Qin seam test and the matched RhythmFlow Stage 1 comparison are independent and remain pending.
+The [external result tables and figures](external_baseline_results.md) use completed GPU jobs 118395, 118563, 118565, 119228 and 158153. CPU replay of all three primary prompt CSVs and both Bailando CSVs matched byte-for-byte. The EDGE audit verifies all 120 unique condition/sequence/start/track/donor/seed keys, all 120 24-joint 30 fps archives, the 59 required finite Jukebox feature crops, and metric identities. Beat-lock metrics are undefined for two sequences with fewer than six interior beats (12 rows per lock field); no other numeric metrics are missing or invalid. The optional Qin seam test and matched RhythmFlow Stage 1 comparison remain pending.
 
 R2ET's authors report 30 skeleton-aware epochs at batch size 32 and 50 shape-aware epochs at batch size 16 on one 16 GB V100. For budgeting only, assuming 10,000 windows and 0.1–0.25 seconds per batch in stage one and 0.25–0.75 seconds in stage two gives roughly 2.4–7.2 V100 GPU-hours before data conversion and validation. No measured target-domain runtime supports those assumptions. A measured training pilot and any retraining require user approval. [R2ET supplement, Section C](https://semanticdh.github.io/R2ET/static/pdfs/CVPR_2023_R2ET_supply.pdf#page=2)
 
@@ -83,11 +83,12 @@ R2ET's authors report 30 skeleton-aware epochs at batch size 32 and 50 shape-awa
 | 118563 | T2M-GPT | Completed | 372 | 1 |
 | 118565 | MotionGPT | Completed | 538 | 1 |
 | 119228 | Bailando | Completed | 35 | 1 |
-| 124426 | EDGE smoke | Outside this release | n/a | n/a |
+| 124426 | EDGE smoke | Completed | 92 | 1 |
+| 158153 | EDGE full evaluation | Completed | 409 | 1 |
 
-For the five jobs with recorded elapsed times above, Slurm `sacct -X` gives 1,085 allocated GPU-seconds (0.3014 GPU-hours), including 37 seconds for the failed original EDGE job. This is allocated GPU time. It does not measure accelerator utilization. The successful external jobs used 1,048 allocated seconds (0.2911 GPU-hours).
+Across all seven external baseline jobs, Slurm `sacct -X` reports 1,586 allocated GPU-seconds (0.4406 GPU-hours), including 37 seconds for failed job 117369. Successful jobs used 1,549 allocated seconds (0.4303 GPU-hours). These are allocated GPU times and do not measure accelerator utilization.
 
-EDGE 117369 failed inside `jukebox.data.text_processor` with `ModuleNotFoundError: No module named 'unidecode'` while importing the 5B prior. The generator had not started. `Unidecode==1.3.8` was installed in the existing HOME environment, and the failing prior import passed on CPU. The smoke mode uses one 5-second own-track crop and seed 0 from a two-window source plan. The normal job can reuse its verified motion and feature outputs. It skips existing feature and motion outputs and starts a fresh local rendering subdirectory when recovering a partly rendered sample.
+EDGE 117369 failed inside `jukebox.data.text_processor` with `ModuleNotFoundError: No module named 'unidecode'` while importing the 5B prior; generation had not started. `Unidecode==1.3.8` had already been installed in the existing HOME environment before job 124426, and the prior import then passed on CPU. Job 124426 exercised one 5-second own-track crop and seed 0. Full job 158153 ran with `EDGE_SMOKE=0`, reused that matching smoke archive, generated the remaining 119 trajectories, and scored all 120 rows. The original smoke directory was preserved.
 
 The local Jukebox 5B top prior SHA-256 is `89a1dd14f5b2f9b16b3e73b53fa2138cc89fd96bb13249b4267fea471de92672`. The Jukebox VQ-VAE SHA-256 is `69745413a48e887f8a3fe91b972a6f7f434021a1ce911a99187b331eb48c059a`. Both original RhythmFlow checkpoints matched the run 2811 manifest at review. The MDM, T2M-GPT and MotionGPT normalization files were verified to have identical SHA-256 within each array: mean `0bdb5ba69a3a9e34d71990db15bc535ebc024c8d95ddb5574196f96058faa7d3` and standard deviation `6a5f7d60301c9465972fc225f8ad0ee8f957e7720431189123eb6d15873a9557`.
 
@@ -99,3 +100,39 @@ The local Jukebox 5B top prior SHA-256 is `89a1dd14f5b2f9b16b3e73b53fa2138cc89fd
 | MotionGPT | `001aaca8d0ee218fc17f8265d11ac124044fe42f` |
 | Bailando | `cc90b98bff81c9709570db413c9610c2562e27ca` |
 | Qin LaFAN1 | `fa9b6dc5f0791fd28bfccb6783e6bfd26d578515` |
+
+
+## EDGE completed-run reproduction
+
+The full inference has already completed; these commands perform CPU-only auditing, statistical aggregation and plotting. Set `REPORT` to a fresh directory under HOME. The checkpoint, fixed plan, packed test data and audio remain at their existing HOME paths. No inference command is included here.
+
+```bash
+base="$HOME/rhythmflow-542final/eval"
+targeted="$base/targeted-4826a6f.B2PJd4"
+edge="$base/external-edge-full-124426"
+py="$HOME/.venvs/rhythmflow-542final/bin/python"
+REPORT="$base/edge-release-replay"
+
+"$py" -B experiments/ext_edge_audit.py \
+  --plan "$targeted/music_plan/beat_plan.csv" --motion "$edge/motion" \
+  --beats "$edge/results/beats.csv" --features "$HOME/baselines/edge/features" \
+  --audio "$HOME/baselines/edge/audio/data/raw/aist_music/wav/wav" \
+  --checkpoint "$HOME/baselines/edge/checkpoint.pt" --adapter experiments/ext_edge.py \
+  --job-id 158153 --elapsed-seconds 409 \
+  --source-commit 09cd0ba17cabf2ecf8ddd5d73ab8f351f674b500 \
+  --upstream-commit 17c3428669ed6733edd9d8c66f7dc62060b8e46d \
+  --out "$REPORT/edge-audit"
+
+"$py" -B experiments/ext_music_summary.py \
+  --plan "$targeted/music_plan/beat_plan.csv" \
+  --rhythmflow "$targeted/bpm_matched_beats/beats.csv" \
+  --bailando "$base/external-bailando.bFRlJFmP/results/beats.csv" \
+  --edge "$edge/results/beats.csv" --edge-job-id 158153 \
+  --out "$REPORT/external_music.csv"
+
+"$py" -B experiments/ext_baseline_figures.py \
+  --prompt docs/evaluation/external_prompt.csv \
+  --music "$REPORT/external_music.csv" --out "$REPORT/figures"
+```
+
+The statistics table pairs by `dataset,sequence_id,start,track,donor_track,n_windows,seed`. Primary intervals resample own-track clusters for AIST++; sequence-cluster intervals are retained as a sensitivity analysis. Bailando's deterministic rows are repeated only to align the comparison keys and are never counted as additional independent draws.
