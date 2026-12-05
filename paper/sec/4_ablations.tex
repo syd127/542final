@@ -1,0 +1,27 @@
+\section{Ablation Studies}
+\label{sec:ablations}
+All ablations hold the pretrained weights fixed. They test inference-time conditioning and sampling, not the effect of retraining without a component.
+
+\paragraph{Latent actions and language.} Correct, wrong, and null-action comparisons (Table~\ref{tab:reconstruction}) isolate the generator's dependence on motion codes. The paired text-versus-no-text comparison improves travel adherence by 46.0 percentage points [37.9, 53.7], but reach by only 1.0 [$-3.6$, 5.8]. In teacher-forced prior prediction, text-only lowers negative log likelihood by 0.801 [0.670, 0.928] bits/action relative to no context. Table~\ref{tab:context} shows the effect of available context; audio-only also helps on the audio-available subset, whereas adding audio to text and previous actions has an inconclusive incremental effect. These bits/action are prediction cross-entropy, distinct from the nominal transmitted bitrate.
+\begin{table}[t]
+\centering
+\caption{Teacher-forced pooled prior prediction (bits/action; lower is better).}
+\label{tab:context}
+\begin{tabular}{lc}
+\toprule Context & Bits/action [95\% CI]\\
+\midrule
+None & 4.692 [4.507, 4.873]\\
+Music only & 4.494 [4.343, 4.634]\\
+Previous only & 4.111 [3.857, 4.362]\\
+Text only & 3.891 [3.672, 4.101]\\
+Text + previous & 3.680 [3.460, 3.897]\\
+All & 3.672 [3.458, 3.881]\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Guidance and planner.} At seed 0, combined text/action guidance improves level by 16.2 pp [5.1, 28.3] relative to standard conditioning, while travel and reach intervals include zero. Counterfactual dial sweeps yield travel Spearman correlations of 0.83--0.92 across datasets, but only two action-label groups per dataset were tested. In two illustrative free-form cases, planner captions change travel hits from 0/6 to 4/6 and level hits from 0/6 to 2/6. These are exploratory diagnostics, not population-level evidence of planner superiority or genre recognition.
+
+\paragraph{Music strength and sampling.} Beat-noise mixing coefficients 0.1, 0.2 and 0.3 are evaluated against ordinary noise and swapped tracks. In the BPM/beat-count matched data, the acceleration increase relative to ordinary noise grows from 0.025--0.031 cm/frame$^2$ at mix 0.1 to 0.308--0.337 at mix 0.3 across datasets. At mix 0.2, FineDance and Motorica retain positive bounce crossover intervals, while AIST++ is sensitive to clustering. Phase-shift and post-hoc retiming controls help distinguish timing effects from motion quality. The NFE diagnostic (80 windows, seed 0) tests 2/5/10 Euler steps: FineDance MPJPE is 18.37/19.63/20.49 cm, so additional steps do not guarantee lower error. Circular time-shift tests at 15 and 30 frames do not establish strict equivariance. Gaussian conditioning, pinning, guidance and DNO run with the bridge-trained checkpoint are compatibility diagnostics, not fair matched Stage 1 comparisons.
+
+\paragraph{Distribution diagnostics.} Handcrafted distribution comparisons use training-IQR-normalized descriptor Wasserstein distances, acceleration and seed diversity. The corrected full-test articulation spectrum uses normalized root-relative joint-motion power and Wasserstein-1 frequency distance. Correct-minus-none spectral intervals favor correct actions on four datasets, but AIST++ includes zero (Table~\ref{tab:motionci}). These are not learned-feature FID/FMD or human perceptual judgments.

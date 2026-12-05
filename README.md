@@ -12,6 +12,15 @@ writes the latent actions from a prompt phrased in kinematic terms.
 
 This file records what was built, what the numbers say, and what did **not** work.
 
+## Paper
+
+[View Latest Paper (PDF)](https://github.com/syd127/542final/blob/paper-preview/RhythmFlow.pdf) |
+[LaTeX Source](paper/main.tex) |
+[Overleaf Project](https://www.overleaf.com/project/6ac85a44ee8ab51d49cf353b) |
+[Editing and Sync Guide](docs/paper-workflow.md)
+
+[![Paper build status](https://github.com/syd127/542final/actions/workflows/build-paper.yml/badge.svg?branch=main)](https://github.com/syd127/542final/actions/workflows/build-paper.yml)
+
 ## Demos
 
 **In-betweening.** The first and last frames (grey ghosts) are given and the generator

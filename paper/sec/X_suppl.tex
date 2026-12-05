@@ -1,0 +1,86 @@
+\onecolumn
+\appendix
+\section{Additional Evaluation Tables}
+\label{sec:supplement}
+The following tables supplement the main results with uncertainty, additional metrics, and reproducibility details. Historical results are labeled separately from corrected donor experiments. All CIs are pointwise 95\% intervals unless otherwise indicated.
+
+\begin{table}[!htbp]
+\centering
+\caption{Corrected reconstruction contrasts. MPJPE differences are in cm and articulation-spectrum differences in Hz. Positive wrong-minus-correct MPJPE indicates degradation when replacing the correct code. Negative correct-minus-none spectrum distance favors correct conditioning.}
+\label{tab:motionci}
+\resizebox{\textwidth}{!}{\begin{tabular}{lcccc}
+\toprule Dataset & Wrong $-$ correct MPJPE & Wrong $-$ none MPJPE & Wrong $-$ correct spectra & Correct $-$ none spectra\\
+\midrule
+AIST++ & 23.24 [14.91,32.46] & 9.01 [3.73,14.88] & $-0.006$ [$-0.030$,0.017] & $-0.010$ [$-0.046$,0.026]\\
+FineDance & 15.16 [11.96,18.64] & 4.81 [3.19,6.65] & 0.025 [0.005,0.048] & $-0.039$ [$-0.073$,$-0.005$]\\
+Motorica & 17.29 [14.93,19.77] & 5.01 [1.87,8.23] & $-0.002$ [$-0.025$,0.022] & $-0.029$ [$-0.058$,$-0.001$]\\
+LaFAN1 & 90.56 [77.71,103.34] & 19.74 [12.70,26.81] & 0.064 [0.029,0.103] & $-0.047$ [$-0.080$,$-0.008$]\\
+100STYLE & 76.53 [70.41,82.12] & 21.17 [16.71,25.78] & 0.092 [0.075,0.110] & $-0.061$ [$-0.076$,$-0.045$]\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Archived local LaFAN1 Subject 5 benchmark, 2,232 windows per gap. All metrics are lower-is-better. Pointwise sequence-bootstrap CIs are shown; these are not CIs for published external reference rows.}
+\label{tab:lafanfull}
+\small
+\begin{tabular}{clccc}
+\toprule Gap & Method & L2P & L2Q & NPSS\\
+\midrule
+5 & Zero velocity & 1.523 [1.329, 1.761] & 0.563 [0.511, 0.624] & 0.0053 [0.0043, 0.0064] \\
+5 & SLERP & 0.373 [0.320, 0.431] & 0.219 [0.193, 0.250] & 0.0023 [0.0018, 0.0029] \\
+5 & Bridge & 0.350 [0.316, 0.390] & 0.205 [0.180, 0.232] & 0.0024 [0.0019, 0.0030] \\
+15 & Zero velocity & 3.694 [3.221, 4.319] & 1.097 [0.999, 1.199] & 0.0522 [0.0423, 0.0638] \\
+15 & SLERP & 1.249 [1.112, 1.423] & 0.617 [0.549, 0.700] & 0.0391 [0.0303, 0.0487] \\
+15 & Bridge & 0.814 [0.713, 0.918] & 0.458 [0.399, 0.514] & 0.0314 [0.0236, 0.0398] \\
+30 & Zero velocity & 6.600 [5.646, 7.836] & 1.506 [1.388, 1.648] & 0.2318 [0.1906, 0.2795] \\
+30 & SLERP & 2.316 [2.088, 2.589] & 0.976 [0.877, 1.095] & 0.2013 [0.1586, 0.2498] \\
+30 & Bridge & 1.522 [1.381, 1.647] & 0.756 [0.681, 0.835] & 0.1586 [0.1221, 0.1911] \\
+45 & Zero velocity & 9.329 [7.919, 11.218] & 1.813 [1.669, 1.984] & 0.4918 [0.4117, 0.5883] \\
+45 & SLERP & 3.447 [3.045, 4.047] & 1.246 [1.119, 1.401] & 0.4493 [0.3722, 0.5475] \\
+45 & Bridge & 2.297 [2.107, 2.501] & 1.046 [0.947, 1.141] & 0.3838 [0.3056, 0.4716] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Estimated absolute seam acceleration (cm/frame$^2$), reconstructed from archived ratios and decoded references. Both methods have zero landing error.}
+\label{tab:seam}
+\begin{tabular}{lcc}
+\toprule Dataset & Bridge & SLERP\\
+\midrule
+AIST++ & 1.185 [0.896,1.472] & 0.776 [0.577,0.961]\\
+FineDance & 0.687 [0.590,0.797] & 0.474 [0.409,0.542]\\
+Motorica & 1.134 [1.000,1.258] & 0.554 [0.444,0.665]\\
+LaFAN1 & 1.302 [1.165,1.461] & 0.974 [0.818,1.131]\\
+100STYLE & 0.738 [0.662,0.816] & 0.545 [0.467,0.622]\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Corrected cross-skeleton travel Spearman correlation. The same-dataset Motorica cell uses distinct source and target sequences.}
+\label{tab:transferall}
+\begin{tabular}{lc}
+\toprule Source $\to$ target & Travel $\rho$ [95\% CI]\\
+\midrule
+100STYLE $\to$ LaFAN1 & 0.912 [0.866,0.936]\\
+AIST++ $\to$ FineDance & 0.767 [0.509,0.911]\\
+AIST++ $\to$ Motorica & 0.773 [0.487,0.914]\\
+FineDance $\to$ AIST++ & 0.697 [0.513,0.834]\\
+FineDance $\to$ Motorica & 0.692 [0.522,0.820]\\
+Motorica $\to$ AIST++ & 0.755 [0.469,0.880]\\
+Motorica $\to$ FineDance & 0.855 [0.614,0.958]\\
+Motorica $\to$ Motorica & 0.745 [0.489,0.882]\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evaluation integrity and coverage}
+The original sorted-sequence wrong-donor assignment reused labels and tracks. Corrected donor experiments use three fixed cross-sequence assignments and exclude the source and all donors from target selection. Caption-only retrieval uses the training donor bank and caption text only, without hidden query dials or query IDs; the older GT-dial retrieval remains a diagnostic. For music, matched donors differ by at most 10 BPM and two interior beats. Among 50 music sequences, 40 satisfy both tolerances, eight use nearest-valid donors and two have insufficient interior beats. In the full EDGE evaluation, the latter two sequences account for 12 missing lock rows; these remain in coverage and are not replaced by zeros. The original 44 archived evaluation artifacts and the two RhythmFlow checkpoint hashes were retained. Nine CPU regression tests passed, including tests of pairing, normalization, caption isolation, sampler compatibility and audio timing.
+
+\subsection{Reproducibility and resources}
+The release at commit \texttt{11e0e8b} provides evaluation scripts, aggregate CSVs, figures, checkpoint provenance, and fixed external evaluation settings. The targeted RhythmFlow correction run (job 2811) produced 9,651 metric rows; its GPU allocation was 316 seconds. The historical RhythmFlow evaluation used 1,184 allocated GPU-seconds. The external suite used 1,586 allocated GPU-seconds, including an initial 37-second failed EDGE job; full EDGE inference used 409 seconds on a V100. Total evaluation allocation was 3,086 seconds (0.8572 GPU-hours), excluding original model training. Allocated time is not measured accelerator utilization. No additional model training was performed. The detailed records are linked from the project repository in Section~\ref{sec:experiments}.

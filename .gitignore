@@ -231,3 +231,6 @@ runs/
 SMPL_python_*
 *.pkl
 weights/
+
+# LaTeX output for the paper build.
+/paper/.build/

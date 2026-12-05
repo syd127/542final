@@ -1,0 +1,136 @@
+name: Build paper
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'paper/**'
+      - '.github/workflows/build-paper.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'paper/**'
+      - '.github/workflows/build-paper.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build:
+    name: Compile with pdfLaTeX
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Compile paper and bibliography
+        uses: xu-cheng/latex-action@6549dc21effb2730855a1281407ecfcececc6c1b # v4
+        with:
+          # TeX Live 2025, Linux amd64
+          docker_image: ghcr.io/xu-cheng/texlive-historic-alpine@sha256:82e4d4cc1366b1939932ad81853dc345097a028521cdf2618d2cb687eb0069f2
+          working_directory: paper
+          root_file: main.tex
+          args: -norc -pdf -bibtex -Werror -no-shell-escape -file-line-error -halt-on-error -interaction=nonstopmode -outdir=.build
+
+      - name: Prepare PDF and build metadata
+        run: |
+          mkdir -p "$RUNNER_TEMP/paper"
+          cp paper/.build/main.pdf "$RUNNER_TEMP/paper/RhythmFlow.pdf"
+          pdf_sha256=$(sha256sum paper/.build/main.pdf | cut -d ' ' -f 1)
+          jq -n \
+            --arg source_commit "$GITHUB_SHA" \
+            --arg build_date "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" \
+            --arg pdf_sha256 "$pdf_sha256" \
+            '{source_commit: $source_commit, build_date: $build_date, pdf_sha256: $pdf_sha256}' \
+            > "$RUNNER_TEMP/paper/build-info.json"
+
+          {
+            grep -E '^Output written on' paper/.build/main.log
+            grep -E '^(Package .* Warning|Class .* Warning|LaTeX( Font)? Warning|pdfTeX warning|Warning--|Overfull|Underfull)' paper/.build/main.log paper/.build/main.blg || true
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload paper artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: RhythmFlow-Paper
+          path: ${{ runner.temp }}/paper/
+          if-no-files-found: error
+
+  publish:
+    name: Publish PDF to paper-preview
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Check out trusted source for Git access
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+
+      - name: Download paper from this run
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: RhythmFlow-Paper
+          path: ${{ runner.temp }}/paper/
+
+      - name: Publish PDF and metadata
+        run: |
+          pdf="$RUNNER_TEMP/paper/RhythmFlow.pdf"
+          metadata="$RUNNER_TEMP/paper/build-info.json"
+          pdf_sha256=$(sha256sum "$pdf" | cut -d ' ' -f 1)
+          jq -e --arg sha "$GITHUB_SHA" --arg pdf_sha256 "$pdf_sha256" \
+            '.source_commit == $sha and .pdf_sha256 == $pdf_sha256' "$metadata" > /dev/null
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          pdf_blob=$(git hash-object -w "$pdf")
+          metadata_blob=$(git hash-object -w "$metadata")
+          export GIT_INDEX_FILE="$RUNNER_TEMP/paper-preview.index"
+
+          # Use one snapshot for main and preview. A concurrent preview push
+          # makes this update non-fast-forward, so retry against the new tips.
+          for attempt in 1 2 3 4; do
+            refs=$(git ls-remote --refs origin refs/heads/main refs/heads/paper-preview)
+            main_tip=$(awk '$2 == "refs/heads/main" {print $1}' <<< "$refs")
+            preview_tip=$(awk '$2 == "refs/heads/paper-preview" {print $1}' <<< "$refs")
+            git fetch --no-tags origin "$main_tip" ${preview_tip:+"$preview_tip"}
+            changed=$(git diff --name-only "$GITHUB_SHA" "$main_tip" -- paper .github/workflows/build-paper.yml)
+            if [[ -n "$changed" ]]; then
+              echo "A newer paper revision is on main. This PDF remains available as an artifact."
+              exit 0
+            fi
+
+            parent=()
+            git read-tree --empty
+            if [[ -n "$preview_tip" ]]; then
+              if git cat-file -e "$preview_tip:build-info.json" 2>/dev/null; then
+                published_sha=$(git show "$preview_tip:build-info.json" | jq -r '.source_commit')
+                if [[ "$published_sha" =~ ^[0-9a-f]{40}$ && "$published_sha" != "$GITHUB_SHA" ]] &&
+                   git merge-base --is-ancestor "$GITHUB_SHA" "$published_sha"; then
+                  echo "A newer source commit is already published."
+                  exit 0
+                fi
+              fi
+              git read-tree "$preview_tip"
+              parent=(-p "$preview_tip")
+            fi
+            git update-index --add --cacheinfo "100644,$pdf_blob,RhythmFlow.pdf"
+            git update-index --add --cacheinfo "100644,$metadata_blob,build-info.json"
+            tree=$(git write-tree)
+            commit=$(git commit-tree "$tree" "${parent[@]}" -m "Publish paper from $GITHUB_SHA")
+            if git push origin "$commit:refs/heads/paper-preview"; then
+              exit 0
+            fi
+            sleep "$attempt"
+          done
+
+          echo "::error::Could not update paper-preview. See the git push errors above. The PDF remains available as a run artifact."
+          exit 1

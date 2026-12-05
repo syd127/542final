@@ -1,0 +1,44 @@
+
+\section{Overall Direction and Ideas}
+\label{sec:direction}
+
+Our project aims to generate smooth and realistic human
+motion sequences between two given poses while incorporating
+musical rhythm and dance style. Given a starting pose,
+an ending pose, an audio input, and a dance-style label,
+the model will generate intermediate motions that connect
+the two poses while following the beat of the music and
+reflecting the specified dance style. We are particularly
+interested in whether different music inputs and dance
+styles can produce diverse motion sequences under the
+same starting and ending pose constraints.
+
+
+We plan to explore diffusion-based models and Flow Matching as potential generative approaches, building on previous work in motion inbetweening and generation \cite{cohan2024condmdi,hu2023mfm}. Both approaches can be used to generate diverse motion sequences under specified conditions. We are interested in adapting an existing motion generation framework to incorporate fixed starting and ending poses, musical features, and explicit dance-style labels. We are also considering using a pretrained audio encoder to extract musical features that guide the generation process. The final choice of generative model and conditioning mechanism will depend on the feasibility of adapting existing implementations and their ability to generate realistic, controllable motions.
+
+For the dataset, we plan to explore AIST++
+\cite{li2021aichoreographer}, which provides paired
+music and dance motion sequences across different
+dance styles. We are considering different motion
+representations, including 2D joint trajectories,
+3D skeletons, and SMPL-based motion parameters.
+We plan to construct inbetweening examples by selecting
+starting and ending poses from existing dance sequences
+and using the intermediate frames as ground truth.
+Depending on the chosen representation, the generated
+motion could be visualized as animated skeletons
+or human body meshes.
+
+To evaluate our approach, we plan to compare the generated motions against linear interpolation and a generative baseline without audio conditioning. We aim to evaluate the generated sequences in terms of endpoint accuracy, motion smoothness, beat alignment, and consistency with the specified dance style. We are also interested in investigating how different music inputs affect the generated motion when the starting and ending poses remain fixed. Depending on the selected generative framework and available computational resources, we may further compare diffusion-based and Flow Matching approaches in terms of motion quality and inference efficiency.
+
+
+Overall, our goal is to explore whether music- and
+style-conditioned generative models can produce natural
+and controllable motion transitions between fixed poses
+while maintaining both rhythmic alignment and dance-style
+consistency. We are particularly interested in exploring
+diffusion-based approaches and Flow Matching
+\cite{cohan2024condmdi,hu2023mfm} for this task.
+The final model architecture, motion representation,
+and evaluation methods will be determined as the
+project progresses.
