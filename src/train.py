@@ -259,6 +259,9 @@ def main():
     p.add_argument("--layers", type=int, default=8)
     p.add_argument("--levels", type=int, nargs="+", default=[4, 4, 4])
     p.add_argument("--act-drop", type=float, default=0.15)
+    p.add_argument("--frozen-encoder", default=None,
+                   help="tokenizer checkpoint (src/tokenizer.py): use its action encoder, frozen, "
+                        "instead of learning the encoder through the flow loss")
     p.add_argument("--w-pos", type=float, default=5.0)
     p.add_argument("--w-vel", type=float, default=10.0)
     p.add_argument("--w-skate", type=float, default=2.0)
@@ -307,6 +310,12 @@ def main():
 
     model = RhythmFlow(len(store.vocab), d=args.d_model, heads=args.heads, layers=args.layers,
                        max_len=CLIP, levels=tuple(args.levels)).to(dev)
+    if args.frozen_encoder:
+        tok = torch.load(args.frozen_encoder, map_location=dev, weights_only=False)
+        assert list(tok["args"]["levels"]) == list(args.levels), "tokenizer and generator FSQ levels differ"
+        model.encoder.load_state_dict(tok["encoder"])
+        model.encoder.requires_grad_(False)
+        print(f"action encoder frozen from {args.frozen_encoder} (tokenizer step {tok['step']})", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     scaler = torch.amp.GradScaler(enabled=dev.type == "cuda")
     step, base_step = 0, 0                 # steps in this run, and generator steps before it
@@ -324,6 +333,9 @@ def main():
           f"held out {args.exclude or 'nothing'} | resuming at {step}" , flush=True)
 
     def save():
+        if args.frozen_encoder:            # keep the frozen encoder exact in the EMA (no rounding drift)
+            for k, v in model.encoder.state_dict().items():
+                ema["encoder." + k] = v.detach().clone()
         saved = {**vars(args), "bridge": bridged}
         out = {"model": model.state_dict(), "opt": opt.state_dict(), "ema": ema, "scaler": scaler.state_dict(),
                "step": base_step + (0 if bridged else step), "progress": step, "args": saved}

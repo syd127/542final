@@ -59,7 +59,7 @@ if [ -f "$MARK" ] && [ "$START_STEP" -le "$(cat "$MARK")" ]; then
   echo "no progress since the previous job started ($(cat "$MARK")); stopping chain. Inspect logs/."; exit 0
 fi
 echo "$START_STEP" > "$MARK"
-NEXT=$(sbatch --parsable --account="$SLURM_JOB_ACCOUNT" --time="$LIMIT" --dependency=afterany:"$SLURM_JOB_ID" \
+NEXT=$(sbatch --parsable --account="$SLURM_JOB_ACCOUNT" --partition="$SLURM_JOB_PARTITION" --time="$LIMIT" --dependency=afterany:"$SLURM_JOB_ID" \
        "$R/src/train.sbatch" "$RUN" "$TOTAL_STEPS" "$@")
 echo "successor queued: $NEXT"
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
