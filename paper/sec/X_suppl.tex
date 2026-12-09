@@ -84,3 +84,43 @@ The original sorted-sequence wrong-donor assignment reused labels and tracks. Co
 
 \subsection{Reproducibility and resources}
 The release at commit \texttt{11e0e8b} provides evaluation scripts, aggregate CSVs, figures, checkpoint provenance, and fixed external evaluation settings. The targeted RhythmFlow correction run (job 2811) produced 9,651 metric rows; its GPU allocation was 316 seconds. The historical RhythmFlow evaluation used 1,184 allocated GPU-seconds. The external suite used 1,586 allocated GPU-seconds, including an initial 37-second failed EDGE job; full EDGE inference used 409 seconds on a V100. Total evaluation allocation was 3,086 seconds (0.8572 GPU-hours), excluding original model training. Allocated time is not measured accelerator utilization. No additional model training was performed. The detailed records are linked from the project repository in Section~\ref{sec:experiments}.
+
+
+\section{Fixed-Checkpoint Contribution Studies}
+\label{sec:contrib_protocols}
+The \href{https://github.com/syd127/542final/blob/a1d72e99a31c10e8230b5567c052f29ce978c24c/CONTRIBUTION_EVIDENCE.md}{evidence report} and \href{https://github.com/syd127/542final/tree/a1d72e99a31c10e8230b5567c052f29ce978c24c/docs/evaluation/contributions}{linked CSVs} provide complete estimates, coverage and provenance. These studies use the generator EMA (Stage~1 step 254{,}000, bridge step 100{,}000), the prior at step 10{,}000 where applicable, five Euler steps, and seeds 0--2. Each interval is pointwise, without adjustment for multiple comparisons.
+
+\paragraph{A: Width and fidelity.}
+Each mask uses the same first ten observed frames and the future keyframe at zero-based index $10+\mathrm{gap}$. The mean uses only observed poses, and the actions are null. There are 107{,}136 metric rows and 35{,}712 window-by-seed-pair diversity rows. L2P uses benchmark-standardized positions and weights each source sequence equally. NPSS pools spectral numerators and denominators before taking their ratio. We pair by sequence, window start, gap, and seed and resample the 13 sequences. Figure~\ref{fig:widthfidelity} also shows quaternion and spectral metrics. The archived seed-0 benchmark uses window weighting and is reported separately in Table~\ref{tab:lafanfull}.
+
+\paragraph{B: Seams and targets.}
+The prompt comparison pairs methods by scenario and seed, then resamples the 32 scenarios. Summary seam metrics include overlap entry and exit; stage diagnostics use exit only. Velocity discontinuity compares velocities immediately before and after the overlap and excludes the direct pose jump. The stage hit rate compares generated descriptors to five explicitly requested targets (energy, travel, level, reach, and upper/lower-body balance); the narrative and explicit targets sometimes differ. The raw audit covered 258 saved trajectories. All 288 clip summaries and 1{,}440 stage rows are available.
+
+\paragraph{C: Residual and boundary support.}
+The full diagnostic draws on 20 AIST++ sequences and 68 source windows. In the coupled condition, Gaussian noise, beat phase, and chunk-aligned actions shift together. The position-aligned control also shifts the learned frame embedding via a temporary hook. Noise-only and phase-only controls change individual conditioning signals. For a shift $d$, the residual is the norm of the difference between shifted-input generation and the shifted baseline output, divided by the norm of the change from a separate independent-noise draw with the same conditioning. Both norms use the same nonwrapped support, trim six frames at each window edge, and use normalized 6D rotations for active articulation joints, excluding root rotation and translation. Near-zero denominators yield missing values. Intervals in Fig.~\ref{fig:temporalshift} resample the 16 sequences in the matched subset. Track-cluster sensitivity is available in the CSVs.
+
+Acceleration and beat locking are scored on the continuous unwrapped suffix. A sensitivity analysis scores both continuous segments separately. No filter, beat context, or temporal difference spans the circular seam. Beat locking requires at least six valid beats. Under both scoring supports, two sequences from one track retain enough events for the proposed association, so the association and its interval are unavailable.
+
+\paragraph{Code-cache audit.}
+The historical cache's builder checkpoint is unverified. Test-split marginal symbol entropy ranges from 5.143 to 5.575 bits/code across datasets. These values describe individual symbols in overlapping cached windows and give neither a sequence entropy rate nor an achieved compression rate. Eight of the 27 distinct sequence pairs in the within-Motorica transfer cell share packed offset geometry.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.87\linewidth]{fig/contribution_noise_width_fidelity.pdf}
+\caption{LaFAN1 fidelity for four initialization and velocity widths on the same checkpoint. Shading shows pointwise 95\% sequence-clustered CIs. Articulation spectral resolution depends on gap length.}
+\label{fig:widthfidelity}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.87\linewidth]{fig/contribution_prompt_seams.pdf}
+\caption{Pose steps, seam acceleration and jerk, and stage-target hit rates on 32 authored prompts. Error bars give pointwise 95\% prompt-clustered CIs.}
+\label{fig:promptseams}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.87\linewidth]{fig/contribution_temporal_boundary.pdf}
+\caption{Coupled and position-aligned shift diagnostics on the matched AIST++ subset. Articulation residuals use nonwrapped interior frames, while acceleration uses the continuous suffix. Error bars give pointwise 95\% sequence-clustered CIs.}
+\label{fig:temporalshift}
+\end{figure}

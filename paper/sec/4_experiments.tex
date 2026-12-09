@@ -67,8 +67,34 @@ Harvey TGcomplete$^*$ & 0.23 & 0.65 & 1.28 & 2.24 \\
 }
 \end{table}
 
+\subsection{Prompt-Conditioned Stitching}
+\label{sec:prompt_stitching}
+We evaluate 32 authored five-stage prompts, each assigned one of five fixed dataset bodies. Three seeds and three methods yield 288 clip summaries and 1{,}440 stage rows. All methods share captions, action codes, seeds, and skeletons. Overwriting and crossfade reuse the same independent window proposals. Overwriting retains the preceding poses in the overlap, while crossfade uses shortest-path local rotation SLERP and root translation LERP over four frames (weights $0,1/3,2/3,1$), followed by forward kinematics on the native skeleton. The bridge shares the first proposal and conditions each later window on the preceding four frames.
+Each method yields $60+4(60-4)=284$ frames at 30\,fps. Its 20 action symbols give $20\times6/(284/30)=12.6761$ nominal bits/s over the output, excluding side information.
+
+The bridge gives the lowest seam acceleration in this test (Table~\ref{tab:promptseam}). Crossfade minus bridge is 2.6126 [2.2445, 3.0236]\,cm/frame$^2$, averaging paired seeds within prompts before bootstrapping. The bridge hits 27.875\% of the explicit stage targets [25.582\%, 30.458\%], averaged over five stages and five descriptors using dataset-specific training quantiles. This calibration and these targets differ from the single-window caption test. The historical reference-keyframe result favoring SLERP on seam acceleration uses a different task and comparison. Figure~\ref{fig:promptseams} reports additional seam metrics.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Five-stage prompts. Seam acceleration includes overlap entry and exit (cm/frame$^2$). Targets are explicit stage attributes. Brackets show pointwise 95\% prompt-clustered CIs.}
+\label{tab:promptseam}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+Method & Seam accel. & Target hits (\%)\\
+\midrule
+Overwrite & 9.0065 [7.8880, 10.3078] & 25.29 [23.29, 27.67]\\
+Rot. crossfade & 3.1331 [2.7496, 3.5531] & 24.50 [22.38, 26.79]\\
+Bridge & 0.5205 [0.4817, 0.5625] & 27.88 [25.58, 30.46]\\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
 \subsection{Cross-Skeleton Transfer}
-Table~\ref{tab:transfer} shows an example transfer from AIST++ to FineDance (40 windows, 20 source sequences), reporting the Spearman correlation between a descriptor measured on the source clip and on the motion regenerated on the target skeleton from the same latent actions. Direct joint-name retargeting, which copies local rotations and scales root displacement, has direct access to the source motion and unsurprisingly achieves near-perfect correlation; it is an information-rich reference, not a strict upper bound or a matched-information comparison. Among the remaining conditions, correct latent actions retain the most descriptor information for travel (0.77) and level (0.45), while wrong actions and no actions are close to zero, confirming that the transferred latent-action sequence -- not the target skeleton alone -- determines much of the resulting motion's character. Energy and upper/lower-body balance transfer less reliably, which may reflect skeleton-dependent joint ranges; this experiment cannot isolate the cause. On the corrected eight-cell suite, travel correlations are positive in all eight cells (Table~\ref{tab:transferall}).
+Table~\ref{tab:transfer} shows an example transfer from AIST++ to FineDance (40 windows, 20 source sequences), reporting the Spearman correlation between a descriptor measured on the source clip and on the motion regenerated on the target skeleton from the same latent actions. Direct joint-name retargeting, which copies local rotations and scales root displacement, has direct access to the source motion and unsurprisingly achieves near-perfect correlation; it is an information-rich reference, not a strict upper bound or a matched-information comparison. Among the transferred-code conditions, correct actions preserve selected descriptors better than wrong or null actions. For AIST++ to FineDance, travel has $\rho=0.767$ [0.509, 0.911] and level has $\rho=0.45$. Energy and upper/lower-body balance transfer less reliably. Travel correlations are positive in seven cross-dataset cells and one within-Motorica cell (Table~\ref{tab:transferall}). These correlations quantify descriptor preservation on the tested bodies. They provide no test of complete skeleton independence.
 
 \begin{table}[t]
 \centering
@@ -132,7 +158,7 @@ MotionGPT (R) & 28.0 [21.3,35.7] & 35.6 [29.1,42.7] & 23.4 [17.5,29.6] & 18.0 [1
 \end{table*}
 
 \subsection{Music-Conditioned Motion}
-Finally, we condition the keyframe-bridge sampler on music by reshaping its sampling noise according to beat timing while holding the source latent actions fixed, and measure whether the resulting motion locks to the beat of its own matched track more than to a swapped track from the same dataset and split (Table~\ref{tab:music}). FineDance and Motorica show a positive crossover specificity whose interval excludes zero, while AIST++ is sensitive to the choice of clustering unit. Against EDGE~\cite{tseng2023edge} and Bailando~\cite{siyao2022bailando} on paired AIST++ tracks, the three methods' bounce-lock crossover intervals all include zero and overlap one another, but EDGE shows substantially higher own-arm acceleration than both RhythmFlow (by 0.934\,cm/frame\textsuperscript{2}) and Bailando (by 1.460\,cm/frame\textsuperscript{2}), with paired 95\% CIs [0.740, 1.133] and [1.159, 1.757], respectively. EDGE's numerically higher crossover does not establish a synchronization advantage: EDGE minus RhythmFlow is 0.069 [$-0.372$, 0.389]. The matched subset contains 16 sequences and eight own-track clusters; stochastic methods use 48 seed rows per arm and deterministic Bailando uses 16. The full EDGE run contains 120 condition/seed rows from 20 sequences and 68 source windows; 12 beat-lock rows are unscorable because of insufficient interior beats. All acceleration scores are valid. Bailando's released actor-critic training used target test music; the native audio frontends and conditioning differ across all three methods (RhythmFlow additionally receives fixed source actions). We stress that these beat-lock metrics capture synchronization rather than perceived musicality, which we have not evaluated.
+Finally, we condition the keyframe-bridge sampler on music by reshaping its sampling noise according to beat timing while holding the source latent actions fixed, and measure whether the resulting motion locks to the beat of its own matched track more than to a swapped track from the same dataset and split (Table~\ref{tab:music}). FineDance and Motorica show a positive crossover specificity whose interval excludes zero, while AIST++ has an inconclusive own-track interval. In that matched AIST++ subset, own-track beat noise at mix 0.2 raises acceleration relative to ordinary noise by 0.1360 [0.1092, 0.1583]\,cm/frame$^2$ (eight track clusters). Against EDGE~\cite{tseng2023edge} and Bailando~\cite{siyao2022bailando} on paired AIST++ tracks, the three methods' bounce-lock crossover intervals all include zero and overlap one another, but EDGE shows substantially higher own-arm acceleration than both RhythmFlow (by 0.934\,cm/frame\textsuperscript{2}) and Bailando (by 1.460\,cm/frame\textsuperscript{2}), with paired 95\% CIs [0.740, 1.133] and [1.159, 1.757], respectively. EDGE's numerically higher crossover does not establish a synchronization advantage: EDGE minus RhythmFlow is 0.069 [$-0.372$, 0.389]. The matched subset contains 16 sequences and eight own-track clusters; stochastic methods use 48 seed rows per arm and deterministic Bailando uses 16. The full EDGE run contains 120 condition/seed rows from 20 sequences and 68 source windows; 12 beat-lock rows are unscorable because of insufficient interior beats. All acceleration scores are valid. Bailando's released actor-critic training used target test music; the native audio frontends and conditioning differ across all three methods (RhythmFlow additionally receives fixed source actions). We stress that these beat-lock metrics capture synchronization rather than perceived musicality, which we have not evaluated.
 
 \begin{table}[t]
 \centering
