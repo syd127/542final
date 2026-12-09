@@ -45,8 +45,8 @@ prompt ──(planner, optional)──► one caption per 2 s ──(language mo
 | Part | What it is |
 |---|---|
 | Generator | A flow-matching transformer over one token per joint per frame (2-second clips, up to 24 joints, 25 M parameters). Each block attends across the joints of a frame, then along time. The skeleton enters as rest-pose offsets, joint names from a shared vocabulary, and an attention bias from the skeleton graph, as in AnyTop |
-| Latent actions | An encoder reads a clean clip, pools over joints, and emits one of 64 codes per half second (finite scalar quantisation). It trains end to end with the generator; the flow loss is its only signal. Pooling over joints is what makes a code independent of the body |
-| Keyframe bridge | Sampling starts from the interpolation between the known poses plus noise that is zero on a keyframe and grows with distance from it. A keyframe never moves during sampling. The growth curve is measured on real motion, not chosen |
+| Latent actions | An encoder reads a clean clip, pools over joints, and emits one of 64 codes per half second (finite scalar quantisation). It trains end to end with the generator using flow matching plus position, velocity and skating losses. Shared joint pooling supports use across bodies; it does not establish skeleton independence |
+| Keyframe bridge | Sampling starts from the interpolation between the known poses plus noise that is zero on a keyframe and grows with distance from it. A keyframe never moves during sampling. Sampling uses the released checkpoint's stored pose-drift width curve; its original fit provenance remains unverified |
 | Captions | No dataset has text, so each 2-second window gets a sentence from what is known: its label (dance genre, walking style, action) and five measured kinematic "dials" as graded words, e.g. `popping dance, fast, low to the ground, limbs stretched wide` |
 | Prior | Phi-4-mini, frozen, with low-rank adapters and a small action head, fine-tuned to write a window's four latent actions from its caption |
 | Planner | A frozen copy of the same language model rewrites a free-form instruction into one caption per window, using only phrases the prior was trained on |
@@ -538,3 +538,35 @@ actions kept. Use AIST++ test, FineDance street styles (classical shows no beat-
 the real data) and Motorica. Because every number here can be moved by small phase shifts,
 the final check is to watch clips with their audio; `render.py` makes silent GIFs, so that
 needs an audio mux.
+
+
+## Validated contribution sensitivity studies (December 2026)
+
+These new results are inference-only studies on the released bridge checkpoint,
+with seeds 0/1/2 and pointwise 95% clustered bootstrap intervals (1,000 draws,
+seed 2026). They do not replace historical benchmarks or establish matched-training
+architectural superiority. The LaTeX scientific claims remain unchanged pending
+independent review. Full results: [Contribution evidence](CONTRIBUTION_EVIDENCE.md),
+[compact tables](docs/evaluation/contributions/README.md),
+[figure index](docs/evaluation/contributions/FIGURE_INDEX.md).
+
+| Study | Population / paired unit | Main validated result | Qualification |
+| --- | --- | --- | --- |
+| A: noise width | 107,136 metric rows; 13 LaFAN1 sequences; gaps 5/15/30/45 | Hand ramp minus stored curve L2P: -0.00654 [-0.01198, -0.00141] at gap 5; stored curve has lower L2P at longer tested gaps | Fixed-checkpoint initialization sensitivity; stored fit provenance unverified; no universal winner |
+| B: prompt seams | 32 authored prompts, 3 seeds, 3 methods; 288 summaries | Rotation crossfade minus bridge seam acceleration: +2.61259 [2.24447, 3.02356] cm/frame² | Bone-preserving SLERP/root LERP, four-frame overlap, equal 284-frame duration; one specified crossfade baseline |
+| B: target adherence | Same paired prompts, five stage targets and five dials | Bridge hit rate 27.875% [25.582%, 30.458%] | Limited absolute control; per-dataset calibration differs from historical prompt tables |
+| C: temporal sensitivity | 68 AIST++ windows; matched subset 16 sequences / 8 tracks | Coupled 15-frame normalized articulation residual 0.69520 [0.57995, 0.81500]; position-aligned control 0.000661 [0.000639, 0.000683] | Residuals use nonwrapped support; association with synchronization unavailable after boundary exclusions (2 sequences, 1 track); no causal claim |
+
+![Fixed-checkpoint noise sensitivity](docs/evaluation/figures/contribution_noise_width_fidelity.png)
+![Bone-preserving multi-window comparison](docs/evaluation/figures/contribution_prompt_seams.png)
+
+The nominal 12 bits/s action payload excludes skeleton, weights and other side
+information. Training includes position, velocity and skating losses with weights
+5, 10 and 2 in addition to flow matching; the supported architectural distinction
+is the absence of a separate autoencoder reconstruction decoder and FSQ commitment
+loss. Transfer preserves selected descriptors, not proven skeleton independence.
+Code-cache entropy is descriptive because builder-checkpoint provenance remains
+unverified. Motorica was excluded from gradient training but included in some
+preprocessing statistics. AIST++ music specificity remains inconclusive and
+beat-shaped noise increases acceleration. Existing negative spectral/retrieval
+findings, external protocol caveats and missing Stage 1 EMA remain unchanged.

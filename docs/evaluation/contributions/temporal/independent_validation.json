@@ -1,0 +1,11 @@
+{
+  "status": "passed",
+  "metric_rows": 1200,
+  "residual_rows_reused": 8160,
+  "new_generated_windows": 1830,
+  "smoke_generated_windows_reused": 210,
+  "whole_acceleration_replay_max_difference": 0,
+  "residual_csv_byte_identical": true,
+  "cache_archives_new": 54,
+  "cache_archives_smoke": 6
+}

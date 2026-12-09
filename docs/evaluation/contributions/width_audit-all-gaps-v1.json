@@ -1,0 +1,163 @@
+{
+  "status": "passed",
+  "source_assignment_sha256": "321566078ab90b52ca79de13efef7860a88729e2b38354f0c58fd1568b852982",
+  "archived_csv_sha256": "364523cb0ba26e7a76226275921b8f3f75ead14297b723f78647f4dac279107a",
+  "findings": [
+    {
+      "gap": 5,
+      "rows": 26784,
+      "diversity_rows": 8928,
+      "invalid_metrics": {
+        "l2p": 0,
+        "l2q": 0,
+        "npss": 0,
+        "position_error_cm": 0,
+        "articulation_power_wasserstein_hz": 0,
+        "landing_cm": 0,
+        "seam_accel_cm_per_frame2": 0,
+        "whole_accel_cm_per_frame2": 0
+      },
+      "landing_max_cm": 0,
+      "archive_seed0_replay": {
+        "l2p": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "l2q": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "npss_numerator": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "npss_weight": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        }
+      },
+      "sha256": "6740232e7e5b85bf29c11769ed45442f0e69812fc4f7052609bcd3edcfe1e2f9"
+    },
+    {
+      "gap": 15,
+      "rows": 26784,
+      "diversity_rows": 8928,
+      "invalid_metrics": {
+        "l2p": 0,
+        "l2q": 0,
+        "npss": 0,
+        "position_error_cm": 0,
+        "articulation_power_wasserstein_hz": 0,
+        "landing_cm": 0,
+        "seam_accel_cm_per_frame2": 0,
+        "whole_accel_cm_per_frame2": 0
+      },
+      "landing_max_cm": 0,
+      "archive_seed0_replay": {
+        "l2p": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "l2q": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "npss_numerator": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "npss_weight": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        }
+      },
+      "sha256": "f0af0eb6255c12b6e389bc917f0be4d974af3ce9726f6c36dc0327c98cdb5e44"
+    },
+    {
+      "gap": 30,
+      "rows": 26784,
+      "diversity_rows": 8928,
+      "invalid_metrics": {
+        "l2p": 0,
+        "l2q": 0,
+        "npss": 0,
+        "position_error_cm": 0,
+        "articulation_power_wasserstein_hz": 0,
+        "landing_cm": 0,
+        "seam_accel_cm_per_frame2": 0,
+        "whole_accel_cm_per_frame2": 0
+      },
+      "landing_max_cm": 0,
+      "archive_seed0_replay": {
+        "l2p": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "l2q": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "npss_numerator": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "npss_weight": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        }
+      },
+      "sha256": "edb1e1c7ab034d0aaeb303b2d88b993003d914662d7901aac50b470f4b0fd7da"
+    },
+    {
+      "gap": 45,
+      "rows": 26784,
+      "diversity_rows": 8928,
+      "invalid_metrics": {
+        "l2p": 0,
+        "l2q": 0,
+        "npss": 0,
+        "position_error_cm": 0,
+        "articulation_power_wasserstein_hz": 0,
+        "landing_cm": 0,
+        "seam_accel_cm_per_frame2": 0,
+        "whole_accel_cm_per_frame2": 0
+      },
+      "landing_max_cm": 0,
+      "archive_seed0_replay": {
+        "l2p": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "l2q": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "npss_numerator": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        },
+        "npss_weight": {
+          "pairs": 2232,
+          "maximum_absolute_difference": 0.0,
+          "mean_absolute_difference": 0.0
+        }
+      },
+      "sha256": "df39e211e5355a80abc62409419888f43b39e66e5b08a864f61ab18afb2a7278"
+    }
+  ]
+}

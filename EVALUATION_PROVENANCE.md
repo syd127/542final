@@ -69,3 +69,24 @@ The final scoring CSV contains 120 unique `dataset,sequence_id,start,track,donor
 The unchanged `lock_depth` metric returns NaN where fewer than six interior beats are available. Two manifest assignments (`1014`, `1054`) are labeled `insufficient_interior_beats`, yielding 12 unavailable rows in each of nine lock-derived fields (six per condition); these rows remain visible in `docs/evaluation/external_edge_metrics.csv` and the coverage CSV, and are excluded by finite-pair aggregation. The BPM/beat-count-matched primary subset has 16 sequences and eight own-track clusters. Bootstrap draws use seed 2026 and 1,000 draws, with track clusters primary and sequence clusters as sensitivity analysis.
 
 The full motion archives, raw audio, feature cache, model weights and Slurm logs remain under HOME and are not part of the repository. Machine-readable provenance and output counts are in `docs/evaluation/external_edge_audit.json` and `docs/evaluation/external_edge_coverage.csv`.
+
+## Contribution-study release provenance
+
+The separately preserved A/B/C studies use the released EMA generator and prior
+hashes above, based on source commit c014b848b34537057bc48462864aa93286555a74.
+A validates 107,136 assignments, 35,712 diversity rows and 13 source sequences;
+B validates 288 summaries, 1,440 stages and 32 frozen prompts; corrected C has
+1,200 support-specific rows and reuses 8,160 valid residual rows. C required
+2,040 shifted-control generations because original joints were not archived;
+816 base/reference generations were not repeated. Original wrapped music scores
+remain diagnostics and are not combined with the corrected scores.
+
+See CONTRIBUTION_EVIDENCE.md for all protocol distinctions and the claim matrix,
+CONTRIBUTION_IMPLEMENTATION_AUDIT.md for corrections, and
+experiments/CONTRIBUTION_REPRODUCTION.md for CPU reproduction. Compact audits and
+source hashes are in docs/evaluation/contributions/. The code-cache builder and
+stored bridge curve fit provenance remain unverified; the experiment validates
+the released checkpoint configuration, not a recovered historical fit process.
+GPU allocation totals 3,436 seconds (0.954444 hours), including corrective replay
+and superseded smoke diagnostics. No training, paper revision or Overleaf sync
+was performed. Complete run artifacts are retained under HOME, never overwritten.

@@ -1,0 +1,174 @@
+{
+  "status": "passed",
+  "summary_rows": 288,
+  "stage_rows": 1440,
+  "trajectory_files_checked": 258,
+  "raw_trajectories_not_archived": [
+    [
+      "prompt_00",
+      "keyframe_overwrite",
+      "1"
+    ],
+    [
+      "prompt_00",
+      "empirical_keyframe_bridge",
+      "1"
+    ],
+    [
+      "prompt_00",
+      "keyframe_overwrite",
+      "2"
+    ],
+    [
+      "prompt_00",
+      "empirical_keyframe_bridge",
+      "2"
+    ],
+    [
+      "prompt_01",
+      "keyframe_overwrite",
+      "1"
+    ],
+    [
+      "prompt_01",
+      "empirical_keyframe_bridge",
+      "1"
+    ],
+    [
+      "prompt_01",
+      "keyframe_overwrite",
+      "2"
+    ],
+    [
+      "prompt_01",
+      "empirical_keyframe_bridge",
+      "2"
+    ],
+    [
+      "prompt_02",
+      "keyframe_overwrite",
+      "1"
+    ],
+    [
+      "prompt_02",
+      "empirical_keyframe_bridge",
+      "1"
+    ],
+    [
+      "prompt_02",
+      "keyframe_overwrite",
+      "2"
+    ],
+    [
+      "prompt_02",
+      "empirical_keyframe_bridge",
+      "2"
+    ],
+    [
+      "prompt_03",
+      "keyframe_overwrite",
+      "1"
+    ],
+    [
+      "prompt_03",
+      "empirical_keyframe_bridge",
+      "1"
+    ],
+    [
+      "prompt_03",
+      "keyframe_overwrite",
+      "2"
+    ],
+    [
+      "prompt_03",
+      "empirical_keyframe_bridge",
+      "2"
+    ],
+    [
+      "prompt_04",
+      "keyframe_overwrite",
+      "1"
+    ],
+    [
+      "prompt_04",
+      "empirical_keyframe_bridge",
+      "1"
+    ],
+    [
+      "prompt_04",
+      "keyframe_overwrite",
+      "2"
+    ],
+    [
+      "prompt_04",
+      "empirical_keyframe_bridge",
+      "2"
+    ],
+    [
+      "prompt_00",
+      "rotation_crossfade",
+      "1"
+    ],
+    [
+      "prompt_00",
+      "rotation_crossfade",
+      "2"
+    ],
+    [
+      "prompt_01",
+      "rotation_crossfade",
+      "1"
+    ],
+    [
+      "prompt_01",
+      "rotation_crossfade",
+      "2"
+    ],
+    [
+      "prompt_02",
+      "rotation_crossfade",
+      "1"
+    ],
+    [
+      "prompt_02",
+      "rotation_crossfade",
+      "2"
+    ],
+    [
+      "prompt_03",
+      "rotation_crossfade",
+      "1"
+    ],
+    [
+      "prompt_03",
+      "rotation_crossfade",
+      "2"
+    ],
+    [
+      "prompt_04",
+      "rotation_crossfade",
+      "1"
+    ],
+    [
+      "prompt_04",
+      "rotation_crossfade",
+      "2"
+    ]
+  ],
+  "max_bone_length_error_m": 5.513429641723633e-07,
+  "max_metric_discrepancies": {
+    "pose_discontinuity_cm": 1.9073486328125e-06,
+    "velocity_discontinuity_cm_per_second": 3.0517578125e-05,
+    "seam_acceleration_cm_per_frame2": 3.814697265625e-06,
+    "seam_jerk_cm_per_frame3": 3.814697265625e-06,
+    "whole_clip_acceleration_cm_per_frame2": 0
+  },
+  "skeleton_selector_reconstructed_from_source": {
+    "aistpp": 811,
+    "100style": 72,
+    "motorica": 2465,
+    "lafan1": 2380,
+    "finedance": 2184
+  },
+  "limitation": "Some valid original-smoke nonzero-seed trajectories were not archived; metrics remain complete"
+}

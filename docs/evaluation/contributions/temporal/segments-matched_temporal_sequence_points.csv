@@ -1,0 +1,3 @@
+sequence_id,track,mean_equivariance_error,mean_bounce_specificity,source_run,subset,feature_scope,support,bootstrap_unit,n_seed_shift_rows
+811,mBR0,0.42389629284540814,0.1639753748688372,contribution-temporal-boundary-v2,matched,articulation_rotations,nonwrapped_interior,sequence_id,3
+848,mBR0,0.3865091760953267,0.8762949647712391,contribution-temporal-boundary-v2,matched,articulation_rotations,nonwrapped_interior,sequence_id,3

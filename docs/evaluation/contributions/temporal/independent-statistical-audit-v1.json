@@ -1,0 +1,7 @@
+{
+  "status": "passed",
+  "independently_reproduced_point_estimates": 2304,
+  "max_absolute_difference": 1.7763568394002505e-15,
+  "source": "raw temporal metrics and residual rows",
+  "bootstrap_validation": "four byte-identical full statistical replays; 1000 draws, seed 2026"
+}

@@ -1,0 +1,30 @@
+{
+  "reason": "Correct wrap-contaminated beat and acceleration scoring; preserve v1 diagnostics",
+  "source_run": "contribution-temporal-boundary-v2",
+  "original_run": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-shift-v1/full-v1",
+  "original_metadata_sha256": "a7579d0239757096e63bf223910ffa155eba8465512be8859424e73c63e39d15",
+  "primary_support": "unwrapped_suffix",
+  "sensitivity_support": "both_continuous_segments",
+  "filter_policy": "Apply original helpers independently per continuous segment",
+  "beat_context": "Original +/-10-frame contexts; at least six valid beats; otherwise missing",
+  "acceleration": "Original second difference; no center crosses segment boundary",
+  "real_reference": "Circularly shifted real joints, then identical support selection",
+  "source_sequences": 20,
+  "source_windows": 68,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "shifts": [
+    15,
+    30
+  ],
+  "nfe": 5,
+  "new_generated_windows": 2040,
+  "smoke_generated_windows": 210,
+  "reused_valid_residual_rows": 8160,
+  "corrected_metric_rows": 1200,
+  "corrected_metric_rows_per_support": 600,
+  "frozen_before_corrected_inference": true
+}

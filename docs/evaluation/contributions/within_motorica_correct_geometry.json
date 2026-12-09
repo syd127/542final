@@ -1,0 +1,9 @@
+{
+  "condition": "correct",
+  "metric_rows": 28,
+  "unique_source_target_pairs": 27,
+  "identical_offset_pairs": 8,
+  "source_target_identical_sequence_pairs": 0,
+  "source_artifact": "targeted-4826a6f.B2PJd4/transfer/transfer.csv",
+  "comparison": "np.allclose(atol=1e-7, rtol=0) on packed offsets"
+}

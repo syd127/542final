@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "rows": 1200,
+  "cache_archives": 60,
+  "max_absolute_metric_difference": 0.0,
+  "missing_field_values_preserved": 9819,
+  "inference": false,
+  "training": false
+}

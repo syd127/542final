@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "independently_recomputed_aggregate_points": 144,
+  "independently_recomputed_paired_points": 108,
+  "absolute_tolerance": 1e-09,
+  "method": "Independent CSV grouping and arithmetic; weighted NPSS ratios; sequence-balanced ordinary means",
+  "confidence_intervals": "finite and ordered; deterministic bootstrap replay checked separately"
+}

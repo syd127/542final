@@ -1,0 +1,20 @@
+{
+  "files": {
+    "/home/hnyu/rhythmflow-542final/data/processed/unified/packed/codes_bridge_loo.npy": "0bf309c24d84cdf01bcd806989db02712024d7e565d936541d7d4b3baa7c7156",
+    "/home/hnyu/rhythmflow-542final/data/processed/unified/packed/index.json": "0afa026036a6bda75a9f0ad3bfd19d05c5d847ca1cb83c25cb031d45d4d017d4",
+    "/home/hnyu/rhythmflow-542final/data/processed/unified/packed/dials.npz": "7c5e18a096fb954a34d32e3d034bec51a881a194a6d791a58b65097f51ad7453"
+  },
+  "code_cache_shape": [
+    315893,
+    4
+  ],
+  "script_sha256": "50569562c0f3ae70b80a60fe1504add66ea61e8bd9d93a6937e2f9376cf6424f",
+  "inference": false,
+  "training": false,
+  "limitations": [
+    "Cache hash verifies bytes, not its builder checkpoint.",
+    "Marginal entropy ignores temporal dependence and coding overhead.",
+    "Training caches overlap; counts are not independent samples.",
+    "Dataset predictability and skeleton independence are not established."
+  ]
+}

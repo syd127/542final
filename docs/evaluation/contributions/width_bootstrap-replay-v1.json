@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "draws": 1000,
+  "seed": 2026,
+  "byte_identical_tables": {
+    "noise_width_aggregate.csv": "f2d2111030cce9677af678bd8d3bbdd7d32ffbb9bfd3a4a01052f67f257b4a3f",
+    "noise_width_paired.csv": "726e7e4fdcdd08765d9146f7e966fa21b8f912d0e7ef9748d663cef7c472d04b"
+  }
+}

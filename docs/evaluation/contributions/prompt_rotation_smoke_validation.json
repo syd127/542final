@@ -1,0 +1,36 @@
+{
+  "status": "passed",
+  "summary_rows": 45,
+  "stage_rows": 225,
+  "findings": [
+    {
+      "prompt_id": "prompt_00",
+      "bone_length_max_abs_change_m": 1.7881393432617188e-07,
+      "outside_overlap_max_difference_from_reused_proposals_m": 0.0
+    },
+    {
+      "prompt_id": "prompt_01",
+      "bone_length_max_abs_change_m": 2.2351741790771484e-07,
+      "outside_overlap_max_difference_from_reused_proposals_m": 0.0
+    },
+    {
+      "prompt_id": "prompt_02",
+      "bone_length_max_abs_change_m": 1.4901161193847656e-07,
+      "outside_overlap_max_difference_from_reused_proposals_m": 0.0
+    },
+    {
+      "prompt_id": "prompt_03",
+      "bone_length_max_abs_change_m": 3.5762786865234375e-07,
+      "outside_overlap_max_difference_from_reused_proposals_m": 0.0
+    },
+    {
+      "prompt_id": "prompt_04",
+      "bone_length_max_abs_change_m": 2.2351741790771484e-07,
+      "outside_overlap_max_difference_from_reused_proposals_m": 0.0
+    }
+  ],
+  "gpu_name": "Tesla V100-PCIE-16GB",
+  "gpu_total_memory_bytes": 16928342016,
+  "prior_step": 10000,
+  "source_hash_scope": "metadata records on-disk script bytes at run end; loaded-source byte hash not independently captured for smoke"
+}

@@ -1,0 +1,202 @@
+{
+  "source_run": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2",
+  "sources": [
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-primary-matched-v1/temporal_aggregate.csv",
+      "release": "primary-matched_temporal_aggregate.csv",
+      "bytes": 101247,
+      "source_sha256": "3b236aedddd9f7c433fc3922e5530223edef0e8528c10592742a62fd9f605350",
+      "release_sha256": "60c98e6c0f72a2a25e30c59d6f74c787ac9a8a1de92ea780813abe074b3ee1cd",
+      "release_bytes": 100766
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-primary-matched-v1/temporal_association.csv",
+      "release": "primary-matched_temporal_association.csv",
+      "bytes": 708,
+      "source_sha256": "adfd54731b5df302a10042498e2e1c1db949d4e672a93732bbf2266bda3b8b6d",
+      "release_sha256": "e6bb25e5c150191cf5ab83f05bab6fe94480d61f7027dd9597ecd475b7b4036e",
+      "release_bytes": 705
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-primary-matched-v1/temporal_paired.csv",
+      "release": "primary-matched_temporal_paired.csv",
+      "bytes": 25499,
+      "source_sha256": "a61e2ad6e0352babb45cce8d9723b1953cd0d7d44b28cff5b01eb20b9708ec91",
+      "release_sha256": "269767de4b144fd46bbb991706e04660f47b74ad40d0e99a174dca7e676c2500",
+      "release_bytes": 25402
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-primary-matched-v1/temporal_sequence_points.csv",
+      "release": "primary-matched_temporal_sequence_points.csv",
+      "bytes": 435,
+      "source_sha256": "dcdd6c13bf6500f8ac192dafff90bf04aa2b2dcaef0dd93d8bb7a283ef87e80a",
+      "release_sha256": "6e3f6c31f584a90a7d3f0f0110cd527fd463c346cb351883eb12277310a86645",
+      "release_bytes": 432
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-primary-all-v1/temporal_aggregate.csv",
+      "release": "primary-all_temporal_aggregate.csv",
+      "bytes": 99434,
+      "source_sha256": "a9b893d4eee3fa6fe99b1a650c01ce59a6087c0b27e6e9463c1eac2c780d69ca",
+      "release_sha256": "838ce8c7e7058d2d1646a7e6cd87865191bc31d5fdedb2aa74ab76f6650afdf9",
+      "release_bytes": 98953
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-primary-all-v1/temporal_association.csv",
+      "release": "primary-all_temporal_association.csv",
+      "bytes": 700,
+      "source_sha256": "48d0f2d3377ea292b91ddbbfe1bbe569fd31459131c8bb85c05e2757574909b4",
+      "release_sha256": "7880ea54c05e41593d4642613f75b7559fd091dfb9028eb369dbd76b1d14e1df",
+      "release_bytes": 697
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-primary-all-v1/temporal_paired.csv",
+      "release": "primary-all_temporal_paired.csv",
+      "bytes": 25132,
+      "source_sha256": "f375847384abf8c859be8571a949edcb68b26544422ecb340f8167a81547d02a",
+      "release_sha256": "3012d01fe699c77f23bb5f5c155b39bf903983713e55a36fecc74c86efccb7d6",
+      "release_bytes": 25035
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-primary-all-v1/temporal_sequence_points.csv",
+      "release": "primary-all_temporal_sequence_points.csv",
+      "bytes": 427,
+      "source_sha256": "ab009921be730afdb9b02fdfcc1f84e9021cb5334f01fdd3fe161c063015656d",
+      "release_sha256": "d0fdf5e4650ba883cfa77a07c94155cf959211ca9273c7fddd6154cf5b325916",
+      "release_bytes": 424
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-segments-matched-v1/temporal_aggregate.csv",
+      "release": "segments-matched_temporal_aggregate.csv",
+      "bytes": 99822,
+      "source_sha256": "cd10611c38db1ae5d2af0f9b754742fde27707177bf94ee43c7f4879174f9070",
+      "release_sha256": "fdcb9d206d3f9debd958a2024e5060ee24c3b340f23bd61c24e40f2f9710e73b",
+      "release_bytes": 99341
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-segments-matched-v1/temporal_association.csv",
+      "release": "segments-matched_temporal_association.csv",
+      "bytes": 702,
+      "source_sha256": "1c66800ea4d3bf550c96b3e10972a0cdc2eb54587c471d24ab9223ad92ecbf62",
+      "release_sha256": "2161849e6b146a2212e7034bb37d72c513ff45cee4a3bae47a68fe35e950c4b7",
+      "release_bytes": 699
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-segments-matched-v1/temporal_paired.csv",
+      "release": "segments-matched_temporal_paired.csv",
+      "bytes": 25230,
+      "source_sha256": "aa3c5edb6def203b20117c872f2b9cc6a2774d6f65da2976d6592e560558a2fe",
+      "release_sha256": "b95d8740f3f02faa116b9f25d7594af4e8afeee8c4e57f5d2f9b4afbe9050e02",
+      "release_bytes": 25133
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-segments-matched-v1/temporal_sequence_points.csv",
+      "release": "segments-matched_temporal_sequence_points.csv",
+      "bytes": 435,
+      "source_sha256": "dcdd6c13bf6500f8ac192dafff90bf04aa2b2dcaef0dd93d8bb7a283ef87e80a",
+      "release_sha256": "6e3f6c31f584a90a7d3f0f0110cd527fd463c346cb351883eb12277310a86645",
+      "release_bytes": 432
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-segments-all-v1/temporal_aggregate.csv",
+      "release": "segments-all_temporal_aggregate.csv",
+      "bytes": 98021,
+      "source_sha256": "08ff2e0bad2b0beafa8fb92014a397c78bfe9bb78ce5b0a6ed6b8af78e72175f",
+      "release_sha256": "852c39f2e99861c3623708d460c9f1792c42853ba348586fdc801fc4a263d209",
+      "release_bytes": 97540
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-segments-all-v1/temporal_association.csv",
+      "release": "segments-all_temporal_association.csv",
+      "bytes": 694,
+      "source_sha256": "524e5d3e1f1841689cdb7f7fc63ea75fee3a9f48fe37ffb332b04bebc5b2acb3",
+      "release_sha256": "fc99f963e2eabd0e9c85d2395c7d88292d0f0ac282d9fee1eee830318f585e4b",
+      "release_bytes": 691
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-segments-all-v1/temporal_paired.csv",
+      "release": "segments-all_temporal_paired.csv",
+      "bytes": 24857,
+      "source_sha256": "ebb59969d27a4c8f06452e02c622abc6ba4829a8776e5a89b9239c17ae886679",
+      "release_sha256": "16916974675294554da34211e186622ee7cc97e5c4c2b1a70edb04b10791163a",
+      "release_bytes": 24760
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/statistics-segments-all-v1/temporal_sequence_points.csv",
+      "release": "segments-all_temporal_sequence_points.csv",
+      "bytes": 427,
+      "source_sha256": "ab009921be730afdb9b02fdfcc1f84e9021cb5334f01fdd3fe161c063015656d",
+      "release_sha256": "d0fdf5e4650ba883cfa77a07c94155cf959211ca9273c7fddd6154cf5b325916",
+      "release_bytes": 424
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/cpu-score-replay-audit-v1.json",
+      "release": "cpu-score-replay-audit-v1.json",
+      "bytes": 191,
+      "source_sha256": "2a0d091f8df3f89d1a026be80174bb06251fde75793a0ab7dc4e2b3f89683da1",
+      "release_sha256": "2a0d091f8df3f89d1a026be80174bb06251fde75793a0ab7dc4e2b3f89683da1",
+      "release_bytes": 191
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/bootstrap-replay-v1.json",
+      "release": "bootstrap-replay-v1.json",
+      "bytes": 1911,
+      "source_sha256": "0a4ba63b2e13af111dc97b455354836fc7fb88e74eeba104b55badd22a29b6bd",
+      "release_sha256": "0a4ba63b2e13af111dc97b455354836fc7fb88e74eeba104b55badd22a29b6bd",
+      "release_bytes": 1911
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/plan.json",
+      "release": "plan.json",
+      "bytes": 1151,
+      "source_sha256": "4bab512eb641962c0da29fa942dcf92b1ecc31466c97dbe8233977e2363676ec",
+      "release_sha256": "4bab512eb641962c0da29fa942dcf92b1ecc31466c97dbe8233977e2363676ec",
+      "release_bytes": 1151
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/full-v1/metadata.json",
+      "release": "metadata.json",
+      "bytes": 2447,
+      "source_sha256": "bfce5b3484945303b0588edefc243f457531ba693d2d26f01af69a083ead11a5",
+      "release_sha256": "bfce5b3484945303b0588edefc243f457531ba693d2d26f01af69a083ead11a5",
+      "release_bytes": 2447
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/full-v1/independent_validation.json",
+      "release": "independent_validation.json",
+      "bytes": 299,
+      "source_sha256": "5a382a989836030b60ceee9d1a354622fb2303379fcc52184ed306f81ddabfce",
+      "release_sha256": "5a382a989836030b60ceee9d1a354622fb2303379fcc52184ed306f81ddabfce",
+      "release_bytes": 299
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-temporal-boundary-v2/full-v1/temporal_metrics.csv",
+      "release": "temporal_metrics.csv",
+      "bytes": 331992,
+      "source_sha256": "eb5b236fb049e54ccff3f284a70faae5bb1a4c10fbad7a0aef7e442b727d8374",
+      "release_sha256": "41dc6ed7a3dc2e37233212110172c274e0d6143ab1e12f79cd1587e190495923",
+      "release_bytes": 330791
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-gpu-accounting-final-v1/gpu_accounting.csv",
+      "release": "gpu_accounting.csv",
+      "bytes": 3055,
+      "source_sha256": "ba24d08dfedb5ad93f1fe64fbe4a88f85e1f5f5f48a7fe58266fc2f7ada8b91e",
+      "release_sha256": "ba5a89c0aa9ef4d06e8c416fee50a072bfeb28320f64e122f1360a3f8d111963",
+      "release_bytes": 3041
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-gpu-accounting-final-v1/summary.json",
+      "release": "gpu_accounting_summary.json",
+      "bytes": 7395,
+      "source_sha256": "4173bfe871aabeffaaddf899d53242c10d668f85c6bc28ff95b63b11f264360c",
+      "release_sha256": "4173bfe871aabeffaaddf899d53242c10d668f85c6bc28ff95b63b11f264360c",
+      "release_bytes": 7395
+    }
+  ],
+  "residual_reduction": "Arithmetic mean within sequence/seed/control/support/feature scope; raw rows remain in HOME",
+  "primary_population": "matched donor subset; 16 sequences, eight tracks; per-metric finite denominators vary",
+  "beat_association": "Unavailable after boundary exclusion: two sequences, one track",
+  "excluded": "Raw joints, audio, model weights, environments and Slurm logs",
+  "release_line_endings": "CSV files normalized to LF; parsed rows match original source artifacts exactly"
+}

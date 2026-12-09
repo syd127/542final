@@ -1,0 +1,32 @@
+{
+  "source_run": "contribution-noise-width-v1",
+  "split": "test",
+  "dataset": "lafan1",
+  "sequences": 13,
+  "source_windows": 2232,
+  "gaps": [
+    5,
+    15,
+    30,
+    45
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "methods": [
+    "binary_mask_albergo_style",
+    "binary_width_interpolated_mean",
+    "linear_distance_ramp",
+    "empirical_bridge_width"
+  ],
+  "assignment_rows": 107136,
+  "assignment_sha256": "321566078ab90b52ca79de13efef7860a88729e2b38354f0c58fd1568b852982",
+  "checkpoint_path": "/gpfs/accounts/eecs542f26s001_class_root/eecs542f26s001_class/hnyu/542final/weights/generator.pt",
+  "checkpoint_sha256": "ae8034cc69bb68a8d421f268b9b573c8fcb7b45a24f8b4fab8327afa3be95445",
+  "nfe": 5,
+  "bootstrap_unit": "source sequence",
+  "bootstrap_draws": 1000,
+  "bootstrap_seed": 2026
+}

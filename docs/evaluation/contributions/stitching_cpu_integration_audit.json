@@ -1,0 +1,155 @@
+{
+  "status": "passed",
+  "checks": [
+    {
+      "dataset": "aistpp",
+      "sequence_id": 811,
+      "method": "keyframe_overwrite",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 1.4901161193847656e-07,
+      "bone_length_max_error_m": 1.1920928955078125e-07,
+      "overlap_max_cm": 0.0,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "aistpp",
+      "sequence_id": 811,
+      "method": "rotation_crossfade",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 1.4901161193847656e-07,
+      "bone_length_max_error_m": 1.1920928955078125e-07,
+      "overlap_max_cm": 56.14272952079773,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "aistpp",
+      "sequence_id": 811,
+      "method": "empirical_keyframe_bridge",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 1.4901161193847656e-07,
+      "bone_length_max_error_m": 1.1920928955078125e-07,
+      "overlap_max_cm": 1.3328003944934608e-05,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "finedance",
+      "sequence_id": 2184,
+      "method": "keyframe_overwrite",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 1.1920928955078125e-07,
+      "bone_length_max_error_m": 1.4901161193847656e-07,
+      "overlap_max_cm": 0.0,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "finedance",
+      "sequence_id": 2184,
+      "method": "rotation_crossfade",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 1.1920928955078125e-07,
+      "bone_length_max_error_m": 1.4901161193847656e-07,
+      "overlap_max_cm": 27.403587102890015,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "finedance",
+      "sequence_id": 2184,
+      "method": "empirical_keyframe_bridge",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 1.1920928955078125e-07,
+      "bone_length_max_error_m": 1.4901161193847656e-07,
+      "overlap_max_cm": 8.429369557916289e-06,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "motorica",
+      "sequence_id": 2465,
+      "method": "keyframe_overwrite",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 2.980232238769531e-07,
+      "bone_length_max_error_m": 1.4901161193847656e-07,
+      "overlap_max_cm": 0.0,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "motorica",
+      "sequence_id": 2465,
+      "method": "rotation_crossfade",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 2.980232238769531e-07,
+      "bone_length_max_error_m": 1.4901161193847656e-07,
+      "overlap_max_cm": 70.5267071723938,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "motorica",
+      "sequence_id": 2465,
+      "method": "empirical_keyframe_bridge",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 2.980232238769531e-07,
+      "bone_length_max_error_m": 1.4901161193847656e-07,
+      "overlap_max_cm": 6.0643330357379455e-06,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "lafan1",
+      "sequence_id": 2380,
+      "method": "keyframe_overwrite",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 2.384185791015625e-07,
+      "bone_length_max_error_m": 1.7881393432617188e-07,
+      "overlap_max_cm": 0.0,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "lafan1",
+      "sequence_id": 2380,
+      "method": "rotation_crossfade",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 2.384185791015625e-07,
+      "bone_length_max_error_m": 2.086162567138672e-07,
+      "overlap_max_cm": 50.87944269180298,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "lafan1",
+      "sequence_id": 2380,
+      "method": "empirical_keyframe_bridge",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 2.384185791015625e-07,
+      "bone_length_max_error_m": 1.7881393432617188e-07,
+      "overlap_max_cm": 3.424026147058612e-05,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "100style",
+      "sequence_id": 72,
+      "method": "keyframe_overwrite",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 2.682209014892578e-07,
+      "bone_length_max_error_m": 1.9371509552001953e-07,
+      "overlap_max_cm": 0.0,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "100style",
+      "sequence_id": 72,
+      "method": "rotation_crossfade",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 2.682209014892578e-07,
+      "bone_length_max_error_m": 1.9371509552001953e-07,
+      "overlap_max_cm": 20.540224015712738,
+      "test_scope": "synthetic sampler, actual skeleton"
+    },
+    {
+      "dataset": "100style",
+      "sequence_id": 72,
+      "method": "empirical_keyframe_bridge",
+      "output_frames": 284,
+      "world_roundtrip_max_m": 2.682209014892578e-07,
+      "bone_length_max_error_m": 1.7881393432617188e-07,
+      "overlap_max_cm": 2.4257332142951782e-05,
+      "test_scope": "synthetic sampler, actual skeleton"
+    }
+  ]
+}

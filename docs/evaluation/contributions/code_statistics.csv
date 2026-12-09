@@ -1,0 +1,18 @@
+dataset,split,windows,sequences,codes,used_codes,codebook_size,marginal_entropy_bits_per_code,two_codes_per_second_times_marginal_entropy,nominal_payload_bits_per_second,provenance_status,statistical_scope
+100style,test,15598,73,62392,62,64,5.45867721254014,10.91735442508028,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+100style,train,132543,697,530172,63,64,5.503037055629329,11.006074111258657,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+100style,val,8394,40,33576,62,64,5.413140630664342,10.826281261328685,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+aistpp,test,250,20,1000,52,64,5.143434163817954,10.286868327635908,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+aistpp,train,21219,952,84876,64,64,5.588805628607036,11.177611257214071,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+aistpp,unused,6207,371,24828,64,64,5.429826567500245,10.85965313500049,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+aistpp,val,250,20,1000,52,64,5.067146043018258,10.134292086036517,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+finedance,test,3718,19,14872,64,64,5.412017129875593,10.824034259751185,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+finedance,train,49339,179,197356,64,64,5.48585582383379,10.97171164766758,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+finedance,unused,139,1,556,46,64,4.675235871603862,9.350471743207724,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+finedance,val,1239,4,4956,64,64,5.4575467153450585,10.915093430690117,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+lafan1,test,5945,13,23780,64,64,5.575367085687898,11.150734171375795,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+lafan1,train,25637,61,102548,64,64,5.612964303124044,11.225928606248088,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+lafan1,val,1263,3,5052,63,64,5.3576518572416925,10.715303714483385,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+motorica,test,4988,14,19952,64,64,5.543966841354385,11.08793368270877,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+motorica,train,37661,102,150644,64,64,5.529491658420971,11.058983316841942,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI
+motorica,val,1503,5,6012,64,64,5.505512935737277,11.011025871474555,12,cache builder checkpoint hash unverified,descriptive overlapping cached windows; no population CI

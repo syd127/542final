@@ -1,0 +1,145 @@
+source_run,gap,method,metric,estimate,ci_low,ci_high,n_sequences,n_rows,n_valid,pairing_key,bootstrap_unit,bootstrap_draws,bootstrap_seed
+contribution-noise-width-v1,5,binary_mask_albergo_style,l2p,11.164465304306121,10.08508750443521,12.36442891244014,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_mask_albergo_style,l2q,5.6410635914989475,5.567627208087636,5.709903202688727,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_mask_albergo_style,position_error_cm,71.94545629580057,64.53278711377416,80.4265615859885,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_mask_albergo_style,articulation_power_wasserstein_hz,1.0493635242953632,0.9475910302991204,1.1393830625117838,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_mask_albergo_style,npss,0.6001330577425983,0.5103854963942398,0.6839801885936532,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_mask_albergo_style,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_mask_albergo_style,seam_accel_cm_per_frame2,31.345122599818954,28.482166830718366,34.10413185650548,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_mask_albergo_style,whole_accel_cm_per_frame2,11.807591172119505,10.865960655503846,12.736979058353866,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_mask_albergo_style,diversity_cm,31.803419391203438,29.394390407648366,33.7972534333181,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_width_interpolated_mean,l2p,5.081253499860011,4.802279532015453,5.356844012180315,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_width_interpolated_mean,l2q,3.1062025968919493,2.8923139241159297,3.309474543669364,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_width_interpolated_mean,position_error_cm,29.964932926698946,28.330578295833337,31.586721805357776,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_width_interpolated_mean,articulation_power_wasserstein_hz,0.5976500480480034,0.5515767494193681,0.6477162238479066,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_width_interpolated_mean,npss,0.26092969657010995,0.22746224024155268,0.302480564678425,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_width_interpolated_mean,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_width_interpolated_mean,seam_accel_cm_per_frame2,16.613352624451533,16.072362028640402,17.119505822174798,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_width_interpolated_mean,whole_accel_cm_per_frame2,7.391327934652001,7.189077235732315,7.6007366608794955,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,binary_width_interpolated_mean,diversity_cm,31.859166360003634,29.958882608073615,33.40771308887069,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,5,linear_distance_ramp,l2p,0.34535293955802115,0.31571226995381557,0.37931588887553785,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,linear_distance_ramp,l2q,0.19049563244881135,0.17028245157661112,0.21412009886569838,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,linear_distance_ramp,position_error_cm,2.260765574754929,2.0669595336528084,2.4773101206456745,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,linear_distance_ramp,articulation_power_wasserstein_hz,0.20817716054854699,0.17741995355220935,0.24031866237980823,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,linear_distance_ramp,npss,0.0022242690123137378,0.0017505420251127122,0.0027753032239545583,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,linear_distance_ramp,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,linear_distance_ramp,seam_accel_cm_per_frame2,1.9620123567794083,1.8645578932606524,2.0801545121868275,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,linear_distance_ramp,whole_accel_cm_per_frame2,6.723662126765128,6.673751043154915,6.786025339705531,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,linear_distance_ramp,diversity_cm,2.084792848709129,2.003965826861323,2.176332893668395,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,5,empirical_bridge_width,l2p,0.35188977775337543,0.31987276677039195,0.3883081820801665,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,empirical_bridge_width,l2q,0.20482556133831545,0.18224820730100105,0.23061285965249803,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,empirical_bridge_width,position_error_cm,2.2437230160983535,2.0329721746994625,2.4698855641773463,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,empirical_bridge_width,articulation_power_wasserstein_hz,0.061661313773197626,0.05153906349603493,0.07380414760371291,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,empirical_bridge_width,npss,0.0023973700641726,0.001867342070503437,0.0029953712700607924,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,empirical_bridge_width,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,empirical_bridge_width,seam_accel_cm_per_frame2,1.138550239908182,1.0278455710343712,1.278987878762824,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,empirical_bridge_width,whole_accel_cm_per_frame2,0.9256820050897242,0.852591093162795,1.0239582601325725,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,5,empirical_bridge_width,diversity_cm,1.9177777645308731,1.7958806407517995,2.0643644905580483,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_mask_albergo_style,l2p,12.320723320185264,11.133515641335068,13.762598413349625,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_mask_albergo_style,l2q,5.796591398315145,5.693700783550747,5.890365989807338,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_mask_albergo_style,position_error_cm,81.48992436228643,74.01642616324627,89.77970931219556,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_mask_albergo_style,articulation_power_wasserstein_hz,0.2738539421895093,0.24973170970979464,0.2977776078499741,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_mask_albergo_style,npss,1.7091583053396193,1.4813395756094305,1.9147474503545876,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_mask_albergo_style,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_mask_albergo_style,seam_accel_cm_per_frame2,30.728258996150622,28.022626856048145,33.111851624197236,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_mask_albergo_style,whole_accel_cm_per_frame2,12.468625351697275,11.542237907981841,13.313123659746708,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_mask_albergo_style,diversity_cm,30.616559808047672,26.865080105608467,33.739080671791825,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_width_interpolated_mean,l2p,3.9796485838149556,3.744155380538528,4.248030007959282,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_width_interpolated_mean,l2q,2.331216397178471,2.119437933811211,2.531544003991279,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_width_interpolated_mean,position_error_cm,22.827716756131682,21.335558683732916,24.282079279518577,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_width_interpolated_mean,articulation_power_wasserstein_hz,0.1519016836646616,0.13815012714190208,0.16599027963740884,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_width_interpolated_mean,npss,0.49119136934431623,0.4045806114453624,0.5854759866610848,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_width_interpolated_mean,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_width_interpolated_mean,seam_accel_cm_per_frame2,16.506126051999875,16.142606549799467,16.859246506890546,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_width_interpolated_mean,whole_accel_cm_per_frame2,7.819467189994507,7.609368557972408,8.00549858233075,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,binary_width_interpolated_mean,diversity_cm,21.93888184702759,20.494531920316156,23.25241049136152,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,15,linear_distance_ramp,l2p,0.9945964748597184,0.9104931134998216,1.0862803480229482,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,linear_distance_ramp,l2q,0.48806381065727766,0.4367469831329393,0.5419143296767286,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,linear_distance_ramp,position_error_cm,6.49549101023848,5.862954687252805,7.132653545930095,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,linear_distance_ramp,articulation_power_wasserstein_hz,1.365886047030553,1.1877007034068097,1.5614229128361907,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,linear_distance_ramp,npss,0.032100428291945315,0.024912135876549252,0.04131452709507145,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,linear_distance_ramp,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,linear_distance_ramp,seam_accel_cm_per_frame2,2.5285414702929883,2.4460484058792153,2.6494522262753946,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,linear_distance_ramp,whole_accel_cm_per_frame2,7.406433273558554,7.360518949241158,7.456846548854118,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,linear_distance_ramp,diversity_cm,4.763472581683813,4.681001825026244,4.856664009279644,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,15,empirical_bridge_width,l2p,0.8157956453827543,0.728749668614917,0.90165627288237,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,empirical_bridge_width,l2q,0.4594218316541875,0.4059586045493343,0.5155367736657143,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,empirical_bridge_width,position_error_cm,5.194103806330585,4.586993633417767,5.830973952337393,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,empirical_bridge_width,articulation_power_wasserstein_hz,0.10664533704742617,0.08632570201251911,0.129093247377134,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,empirical_bridge_width,npss,0.0311287976135183,0.02400904762060158,0.03856782694984061,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,empirical_bridge_width,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,empirical_bridge_width,seam_accel_cm_per_frame2,1.112743664926039,0.9962283551191452,1.2589092229445646,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,empirical_bridge_width,whole_accel_cm_per_frame2,0.9664574630535347,0.8834561311127302,1.0829996086275993,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,15,empirical_bridge_width,diversity_cm,3.9682988567003243,3.6805937176340913,4.272704878983383,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_mask_albergo_style,l2p,13.767840801176572,12.644055032278454,15.125578816108458,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_mask_albergo_style,l2q,5.896542787490105,5.801702250684205,5.981541334473621,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_mask_albergo_style,position_error_cm,93.3770505577178,86.31518276525503,101.88498460431538,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_mask_albergo_style,articulation_power_wasserstein_hz,0.17611072631344143,0.1581636444889828,0.19763337479497778,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_mask_albergo_style,npss,3.6160211594817016,3.320442879162839,3.901218458712936,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_mask_albergo_style,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_mask_albergo_style,seam_accel_cm_per_frame2,32.85901102761809,30.390235902126157,35.314175420391486,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_mask_albergo_style,whole_accel_cm_per_frame2,13.346443548134005,12.350491045428722,14.311997898287254,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_mask_albergo_style,diversity_cm,29.019030384202395,26.187057774280838,31.52221191415735,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_width_interpolated_mean,l2p,3.603382345835362,3.3761851101472407,3.832452400252812,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_width_interpolated_mean,l2q,2.0702984346925284,1.8795586076493584,2.262960591661912,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_width_interpolated_mean,position_error_cm,22.147678508098934,20.87548095920224,23.45056749271266,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_width_interpolated_mean,articulation_power_wasserstein_hz,0.20676553017040866,0.17657254536774403,0.23939535903797252,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_width_interpolated_mean,npss,0.8264587741812413,0.6726188724463131,0.9552888215563214,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_width_interpolated_mean,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_width_interpolated_mean,seam_accel_cm_per_frame2,17.687291179957256,17.35025379351678,17.99438920812304,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_width_interpolated_mean,whole_accel_cm_per_frame2,8.7152771928874,8.538414873768566,8.88844610372704,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,binary_width_interpolated_mean,diversity_cm,21.65669055557941,20.383660798267993,22.87221369034431,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,30,linear_distance_ramp,l2p,1.8045104294982628,1.6713428060387443,1.9508029322093234,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,linear_distance_ramp,l2q,0.792159805746026,0.7171425213884445,0.8723377333846836,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,linear_distance_ramp,position_error_cm,12.066698272456517,11.051425407397389,13.292413032434343,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,linear_distance_ramp,articulation_power_wasserstein_hz,1.0915175579130258,0.9073653783637992,1.276789544635557,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,linear_distance_ramp,npss,0.1601025847682407,0.1271490191579414,0.19464145814691733,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,linear_distance_ramp,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,linear_distance_ramp,seam_accel_cm_per_frame2,2.5043683751801162,2.411039063832266,2.628157562286493,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,linear_distance_ramp,whole_accel_cm_per_frame2,7.786697376579185,7.742710092980191,7.8335137808655,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,linear_distance_ramp,diversity_cm,6.585149067326115,6.486966526529352,6.7125811017726065,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,30,empirical_bridge_width,l2p,1.5296009738632559,1.401828326718399,1.6548275727449386,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,empirical_bridge_width,l2q,0.7619120273107849,0.6869966327337649,0.8377213849268234,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,empirical_bridge_width,position_error_cm,10.040537993152753,9.153673188702795,10.948960837009198,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,empirical_bridge_width,articulation_power_wasserstein_hz,0.07331775865898896,0.06025198316796982,0.09183274862562982,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,empirical_bridge_width,npss,0.1563229844467174,0.12569847814615712,0.1897893763228113,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,empirical_bridge_width,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,empirical_bridge_width,seam_accel_cm_per_frame2,1.1059563765587057,0.989505306694692,1.2679543163749234,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,empirical_bridge_width,whole_accel_cm_per_frame2,0.9184628227277509,0.8228950551363899,1.0466647061759096,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,30,empirical_bridge_width,diversity_cm,7.0484913311620065,6.635206905095615,7.529736372835971,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_mask_albergo_style,l2p,16.188194031603622,14.861350931588815,17.68972892328576,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_mask_albergo_style,l2q,5.944187508448915,5.859747676050187,6.019735275288424,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_mask_albergo_style,position_error_cm,114.05609592674195,104.94057637117737,124.92814896163742,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_mask_albergo_style,articulation_power_wasserstein_hz,0.23269897437092674,0.19719848032359885,0.27762104395095677,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_mask_albergo_style,npss,5.337581280717216,4.939180218043909,5.739205141964845,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_mask_albergo_style,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_mask_albergo_style,seam_accel_cm_per_frame2,36.81767096660793,34.11176163203058,39.49753421988008,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_mask_albergo_style,whole_accel_cm_per_frame2,14.54082052765263,13.452366462938656,15.561283437086786,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_mask_albergo_style,diversity_cm,29.205948465264044,26.698478537850672,31.492823442153725,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_width_interpolated_mean,l2p,4.069217839842927,3.849309266293629,4.3456538780006975,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_width_interpolated_mean,l2q,2.105255004146716,1.9369758754282245,2.266708122194896,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_width_interpolated_mean,position_error_cm,26.701207389331195,25.243535029860272,28.26740621221797,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_width_interpolated_mean,articulation_power_wasserstein_hz,0.19963108791778783,0.17492692601508053,0.2224781480706379,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_width_interpolated_mean,npss,1.2228362132935189,1.0519252661996952,1.3746469304751712,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_width_interpolated_mean,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_width_interpolated_mean,seam_accel_cm_per_frame2,17.64073849746765,17.227306124981467,18.065550597016575,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_width_interpolated_mean,whole_accel_cm_per_frame2,8.858399002034698,8.680780689113746,9.01957379440426,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,binary_width_interpolated_mean,diversity_cm,24.979638469804748,23.528081141380056,26.315211055970167,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,45,linear_distance_ramp,l2p,2.5964367725014714,2.3542430111034207,2.9319731996950398,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,linear_distance_ramp,l2q,1.0343878080088746,0.9459153609278759,1.1282069624135693,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,linear_distance_ramp,position_error_cm,17.903498571263633,16.06619342252941,20.260544170039825,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,linear_distance_ramp,articulation_power_wasserstein_hz,0.7956718866948186,0.6624927089196065,0.9330190972886084,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,linear_distance_ramp,npss,0.3783785148449461,0.3071345025321352,0.46064523266902974,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,linear_distance_ramp,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,linear_distance_ramp,seam_accel_cm_per_frame2,2.5103964230591744,2.4070775093728005,2.6459521106192088,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,linear_distance_ramp,whole_accel_cm_per_frame2,7.202678561160184,7.1482677367797915,7.266705546289863,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,linear_distance_ramp,diversity_cm,8.099973803376034,7.892455990496385,8.362712920726334,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026
+contribution-noise-width-v1,45,empirical_bridge_width,l2p,2.2939872332162388,2.1119575496440337,2.5035398005974225,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,empirical_bridge_width,l2q,1.046962668694463,0.9555444601186439,1.1502302006870229,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,empirical_bridge_width,position_error_cm,15.45333903544373,14.312289568210836,16.81756917210626,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,empirical_bridge_width,articulation_power_wasserstein_hz,0.0982870666491814,0.08120137652612623,0.11839218739170365,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,empirical_bridge_width,npss,0.3876290615652907,0.31822928656826144,0.4755871932460999,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,empirical_bridge_width,landing_cm,0.0,0.0,0.0,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,empirical_bridge_width,seam_accel_cm_per_frame2,1.1415093966588314,1.0059192735514648,1.3210117161799448,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,empirical_bridge_width,whole_accel_cm_per_frame2,0.9269453524585346,0.8317464209837779,1.0504960066662894,13,6696,6696,"sequence_id,start,gap,seed",sequence_id,1000,2026
+contribution-noise-width-v1,45,empirical_bridge_width,diversity_cm,10.358508518757207,9.759669959011115,11.009808843715243,13,2232,2232,"sequence_id,start,gap; seeds=0,1,2",sequence_id,1000,2026

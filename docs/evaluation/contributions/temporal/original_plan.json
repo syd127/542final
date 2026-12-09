@@ -1,0 +1,27 @@
+{
+  "source_run": "contribution-temporal-shift-v1",
+  "source_manifest_sha256": "acb1a1e2e8aa4d515d02cd812fb8d744ea6e1f7ce64d23c0e2206aeb860ab3f4",
+  "checkpoint_sha256": "ae8034cc69bb68a8d421f268b9b573c8fcb7b45a24f8b4fab8327afa3be95445",
+  "source_sequences": 20,
+  "windows": 68,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "shifts": [
+    15,
+    30
+  ],
+  "mix": 0.2,
+  "expected_generated_windows": 2856,
+  "expected_metric_rows": 600,
+  "expected_residual_rows": 4080,
+  "keyframes": "none",
+  "bootstrap_draws": 1000,
+  "bootstrap_seed": 2026,
+  "primary_cluster": "sequence_id",
+  "sensitivity_cluster": "track",
+  "script_sha256": "de0c039f5faa5dfb4ca1d71093d0cf4622206852b7a361248e5f5893b1b8c759",
+  "comparison_scope": "fixed-checkpoint inference sensitivity; no causal claim"
+}

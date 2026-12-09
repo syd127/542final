@@ -1,0 +1,71 @@
+{
+  "data": "/home/hnyu/rhythmflow-542final/data/processed/unified",
+  "ckpt": "/gpfs/accounts/eecs542f26s001_class_root/eecs542f26s001_class/hnyu/542final/weights/generator.pt",
+  "split": "test",
+  "out": "/home/hnyu/rhythmflow-542final/eval/contribution-noise-width-v1/gap5-null-v1",
+  "steps": 5,
+  "batch_size": 16,
+  "windows": 2,
+  "max_seqs": null,
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "device": "cuda",
+  "gaps": [
+    5,
+    15,
+    30,
+    45
+  ],
+  "source_run": "contribution-noise-width-v1",
+  "plan_only": false,
+  "manifest": "/home/hnyu/rhythmflow-542final/eval/contribution-noise-width-v1/plan/noise_width_assignment.csv",
+  "execution_gap": 5,
+  "reuse_smoke": "/home/hnyu/rhythmflow-542final/eval/contribution-noise-width-v1/smoke-null-v1",
+  "smoke": false,
+  "parts": [
+    "keyframes"
+  ],
+  "samplers": [],
+  "gaussian_diagnostic": true,
+  "torch_version": "2.6.0+cu124",
+  "generator_step": 254000,
+  "checkpoint_sha256": "ae8034cc69bb68a8d421f268b9b573c8fcb7b45a24f8b4fab8327afa3be95445",
+  "bridge_step": 100000,
+  "excluded": [
+    "motorica"
+  ],
+  "lafan_sequences": 13,
+  "lafan_windows": 2232,
+  "assignment_csv": "/home/hnyu/rhythmflow-542final/eval/contribution-noise-width-v1/plan/noise_width_assignment.csv",
+  "assignment_sha256": "321566078ab90b52ca79de13efef7860a88729e2b38354f0c58fd1568b852982",
+  "methods": [
+    "binary_mask_albergo_style",
+    "binary_width_interpolated_mean",
+    "linear_distance_ramp",
+    "empirical_bridge_width"
+  ],
+  "checkpoint_mode": "fixed_checkpoint_inference_time_sensitivity",
+  "comparison_scope": "not_a_matched_training_comparison",
+  "nfe": 5,
+  "spectral_metric": "eval_motion.spectral_scores over the missing frames",
+  "keyframe_protocol": "10 observed past frames and one future goal at frame 10 + gap",
+  "latent_action_condition": "null_action; matches eval_motion.lafan primary protocol",
+  "training_normalization_sequences": 64,
+  "lafan_normalization": "ubisoft_official",
+  "checkpoint_curve_sha256": "c2edc3cdb9a987dcdf2c624cfd10d2cafdf016517598bbf246596de09b84bd29",
+  "hand_ramp": "sqrt(min(distance_to_nearest_keyframe,59)/59); zero on observed frames",
+  "albergo_definition": "x0 = mask*x_known + (1-mask)*Gaussian; mask=observed keyframe frames",
+  "expected_metric_rows": 26784,
+  "expected_diversity_rows": 8928,
+  "pairing_key": "dataset,sequence_id,start,gap,seed",
+  "bootstrap_unit": "source sequence",
+  "bootstrap_draws": 1000,
+  "bootstrap_seed": 2026,
+  "executed_gaps": [
+    5
+  ],
+  "reused_smoke_rows": 156
+}

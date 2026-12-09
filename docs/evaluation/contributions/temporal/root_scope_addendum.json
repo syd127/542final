@@ -1,0 +1,9 @@
+{
+  "primary_feature_scope": "articulation_rotations",
+  "sensitivity_feature_scope": "all_rotations",
+  "full_residual_rows": 8160,
+  "smoke_residual_rows": 840,
+  "extra_generated_windows": 0,
+  "primary_subset": "matched",
+  "frozen_before_gpu_inference": true
+}

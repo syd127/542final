@@ -1,0 +1,139 @@
+{
+  "source_run_paths": {
+    "width": "/home/hnyu/rhythmflow-542final/eval/contribution-noise-width-v1",
+    "prompt": "/home/hnyu/rhythmflow-542final/eval/contribution-prompt-seams-v2"
+  },
+  "copied_files": [
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-noise-width-v1/statistics-v1/noise_width_aggregate.csv",
+      "release": "docs/evaluation/contributions/noise_width_aggregate.csv",
+      "bytes": 27348,
+      "source_sha256": "f2d2111030cce9677af678bd8d3bbdd7d32ffbb9bfd3a4a01052f67f257b4a3f",
+      "release_sha256": "03411d83b3f747b58b0d12c1c4b5630a0b0b06409f7e26cc46c866be9d430161",
+      "release_bytes": 27203
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-noise-width-v1/statistics-v1/noise_width_paired.csv",
+      "release": "docs/evaluation/contributions/noise_width_paired.csv",
+      "bytes": 22736,
+      "source_sha256": "726e7e4fdcdd08765d9146f7e966fa21b8f912d0e7ef9748d663cef7c472d04b",
+      "release_sha256": "b101cf0b1f63a7c42d2bc3aaaa13bceecb0ba55cadb815afff4bdb46a75f608c",
+      "release_bytes": 22627
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-prompt-seams-v2/statistics-v1/prompt_seam_aggregate.csv",
+      "release": "docs/evaluation/contributions/prompt_seam_aggregate.csv",
+      "bytes": 6208,
+      "source_sha256": "5100a216c3c7d835d5eca9f0c7e3904c3ec3d87ce21c8f35ea96ec9f1c9928d5",
+      "release_sha256": "56b4e3c012595186b7c55175a41dcfd954dffefd17a4db8199a7d4ff25bd7fde",
+      "release_bytes": 6171
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-prompt-seams-v2/statistics-v1/prompt_seam_paired.csv",
+      "release": "docs/evaluation/contributions/prompt_seam_paired.csv",
+      "bytes": 4964,
+      "source_sha256": "7e504244a8c014ef5189a7a08b8e8936fe4f9cb0377172d51dd5afa24893675b",
+      "release_sha256": "9f527425a5de73e1c566240325ed3b0e9d6ff2531f307b6626223cf44df4fdc8",
+      "release_bytes": 4939
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-prompt-seams-v2/statistics-v1/prompt_seam_by_skeleton.csv",
+      "release": "docs/evaluation/contributions/prompt_seam_by_skeleton.csv",
+      "bytes": 29547,
+      "source_sha256": "4994139114d78431e61bb709a8f67f0e94c8fb7f4a1c1409fbd5f5404867d966",
+      "release_sha256": "4317651a1b643c1f63296f452163998171bb000572f8348f64e26d38d07acc4d",
+      "release_bytes": 29366
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-prompt-seams-v2/statistics-v1/prompt_seam_paired_by_skeleton.csv",
+      "release": "docs/evaluation/contributions/prompt_seam_paired_by_skeleton.csv",
+      "bytes": 25432,
+      "source_sha256": "d01c7e6df551e52127c620f5c6d6761b850786b1f7adc961dae78c08b190b480",
+      "release_sha256": "cd840fc83f6e08b4cca200fa647682be25de4216cf61c4312b5b4d667557ed01",
+      "release_bytes": 25311
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-code-statistics-v2/code_statistics.csv",
+      "release": "docs/evaluation/contributions/code_statistics.csv",
+      "bytes": 3139,
+      "source_sha256": "6c5fac5abeb4b989345d6e461403721f333ae5b5bf20c1bcd3f85ee018317ca5",
+      "release_sha256": "e8f24102c7de83d2f5f6c80a9ab4cf8f9b6df1effb85d616e1d5e70c33b47e4f",
+      "release_bytes": 3121
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-code-statistics-v2/code_frequencies.csv",
+      "release": "docs/evaluation/contributions/code_frequencies.csv",
+      "bytes": 43475,
+      "source_sha256": "b8d54fb73c1ccdd65baba5bf4a794e78306656405bfac6dfdfbb4b94ab01ef0a",
+      "release_sha256": "0c8c8606909fe7c10cea0fa74ad2d8b8a7163bdec8234949b744ae42f4b3e797",
+      "release_bytes": 42386
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-code-statistics-v2/within_motorica_correct_geometry.json",
+      "release": "docs/evaluation/contributions/within_motorica_correct_geometry.json",
+      "bytes": 302,
+      "source_sha256": "9249386903032c0ee8c7db3097e0f561463fd9a3a4d2f22da7e59c00fce2dfa2",
+      "release_sha256": "9249386903032c0ee8c7db3097e0f561463fd9a3a4d2f22da7e59c00fce2dfa2",
+      "release_bytes": 302
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-prompt-seams-v2/plan/prompt_seam_assignment.csv",
+      "release": "docs/evaluation/contributions/prompt_assignment.csv",
+      "bytes": 31762,
+      "source_sha256": "f2b3c95bf0c8252a6e254d5f5655e72f3c0d57339bf26e99bb3f9663aa10f522",
+      "release_sha256": "8ff6cab279bc42bc61b0a06f38e73d4108293ffe7f3058c8b38ff8b6a5f5e40a",
+      "release_bytes": 31729
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-noise-width-v1/audit-all-gaps-v1.json",
+      "release": "docs/evaluation/contributions/width_audit-all-gaps-v1.json",
+      "bytes": 4587,
+      "source_sha256": "c3da02d8b5c2039a33b027cc4a79caea5929fd9f77f13b155a65a4ed210eaa09",
+      "release_sha256": "c3da02d8b5c2039a33b027cc4a79caea5929fd9f77f13b155a65a4ed210eaa09",
+      "release_bytes": 4587
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-noise-width-v1/independent-statistical-audit-v1.json",
+      "release": "docs/evaluation/contributions/width_independent-statistical-audit-v1.json",
+      "bytes": 367,
+      "source_sha256": "fae92c827571d34a6fdb2253d947e07f7abc83f9c0fe85228ab7bd6206c4d8e8",
+      "release_sha256": "fae92c827571d34a6fdb2253d947e07f7abc83f9c0fe85228ab7bd6206c4d8e8",
+      "release_bytes": 367
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-noise-width-v1/bootstrap-replay-v1.json",
+      "release": "docs/evaluation/contributions/width_bootstrap-replay-v1.json",
+      "bytes": 290,
+      "source_sha256": "6611a1c9e4e0e562b0b6463801d5d69c2a9a4dd548c4a620c3f0ee053aad5ed1",
+      "release_sha256": "6611a1c9e4e0e562b0b6463801d5d69c2a9a4dd548c4a620c3f0ee053aad5ed1",
+      "release_bytes": 290
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-prompt-seams-v2/independent-trajectory-audit-v1.json",
+      "release": "docs/evaluation/contributions/prompt_independent-trajectory-audit-v1.json",
+      "bytes": 2947,
+      "source_sha256": "e15233e483bb461bf7f71bb0cc54e7c6e3e3a5efa78503f0a2cddc656de6ce09",
+      "release_sha256": "e15233e483bb461bf7f71bb0cc54e7c6e3e3a5efa78503f0a2cddc656de6ce09",
+      "release_bytes": 2947
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-prompt-seams-v2/independent-statistics-audit-v1.json",
+      "release": "docs/evaluation/contributions/prompt_independent-statistics-audit-v1.json",
+      "bytes": 593,
+      "source_sha256": "71bb687eca74a430ceddc92a932e2ca36c3ebc46f27ba6cd35e647450fdca1a5",
+      "release_sha256": "71bb687eca74a430ceddc92a932e2ca36c3ebc46f27ba6cd35e647450fdca1a5",
+      "release_bytes": 593
+    },
+    {
+      "source": "/home/hnyu/rhythmflow-542final/eval/contribution-prompt-seams-v2/rotation-full-v1/prompt_seam_actions.csv",
+      "release": "docs/evaluation/contributions/prompt_action_ids.csv",
+      "bytes": 27972,
+      "source_sha256": "d8421a5435c0432165c3ccd97bb6ad2342d06d73c937559bcd1199972702b8ec",
+      "release_sha256": "047b6a52126219a7ce7faef912eb4766364c81d0d497f8069f82b5bbb95e78df",
+      "release_bytes": 27491
+    }
+  ],
+  "derived_tables": "Cluster sufficient statistics and compact prompt rows derived without rounding",
+  "excluded": "datasets, checkpoints, raw motion/audio, environments, caches and Slurm logs",
+  "release_line_endings": "CSV files normalized to LF; parsed rows match original source artifacts exactly"
+}

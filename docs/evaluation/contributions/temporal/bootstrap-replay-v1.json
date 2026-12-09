@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "draws": 1000,
+  "seed": 2026,
+  "byte_identical_tables": {
+    "primary-matched/temporal_sequence_points.csv": "dcdd6c13bf6500f8ac192dafff90bf04aa2b2dcaef0dd93d8bb7a283ef87e80a",
+    "primary-matched/temporal_paired.csv": "a61e2ad6e0352babb45cce8d9723b1953cd0d7d44b28cff5b01eb20b9708ec91",
+    "primary-matched/temporal_aggregate.csv": "3b236aedddd9f7c433fc3922e5530223edef0e8528c10592742a62fd9f605350",
+    "primary-matched/temporal_association.csv": "adfd54731b5df302a10042498e2e1c1db949d4e672a93732bbf2266bda3b8b6d",
+    "primary-all/temporal_sequence_points.csv": "ab009921be730afdb9b02fdfcc1f84e9021cb5334f01fdd3fe161c063015656d",
+    "primary-all/temporal_paired.csv": "f375847384abf8c859be8571a949edcb68b26544422ecb340f8167a81547d02a",
+    "primary-all/temporal_aggregate.csv": "a9b893d4eee3fa6fe99b1a650c01ce59a6087c0b27e6e9463c1eac2c780d69ca",
+    "primary-all/temporal_association.csv": "48d0f2d3377ea292b91ddbbfe1bbe569fd31459131c8bb85c05e2757574909b4",
+    "segments-matched/temporal_sequence_points.csv": "dcdd6c13bf6500f8ac192dafff90bf04aa2b2dcaef0dd93d8bb7a283ef87e80a",
+    "segments-matched/temporal_paired.csv": "aa3c5edb6def203b20117c872f2b9cc6a2774d6f65da2976d6592e560558a2fe",
+    "segments-matched/temporal_aggregate.csv": "cd10611c38db1ae5d2af0f9b754742fde27707177bf94ee43c7f4879174f9070",
+    "segments-matched/temporal_association.csv": "1c66800ea4d3bf550c96b3e10972a0cdc2eb54587c471d24ab9223ad92ecbf62",
+    "segments-all/temporal_sequence_points.csv": "ab009921be730afdb9b02fdfcc1f84e9021cb5334f01fdd3fe161c063015656d",
+    "segments-all/temporal_paired.csv": "ebb59969d27a4c8f06452e02c622abc6ba4829a8776e5a89b9239c17ae886679",
+    "segments-all/temporal_aggregate.csv": "08ff2e0bad2b0beafa8fb92014a397c78bfe9bb78ce5b0a6ed6b8af78e72175f",
+    "segments-all/temporal_association.csv": "524e5d3e1f1841689cdb7f7fc63ea75fee3a9f48fe37ffb332b04bebc5b2acb3"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "status": "passed",
+  "historical_figure_files_unchanged": 37,
+  "paper_unchanged": true,
+  "english_repository_content": true,
+  "parsed_python_files": 20,
+  "figures": [
+    {
+      "figure": "contribution_prompt_attributes",
+      "png_size": [
+        2434,
+        1144
+      ],
+      "dpi": 300,
+      "vector_pdf": true
+    },
+    {
+      "figure": "contribution_temporal_boundary",
+      "png_size": [
+        2584,
+        1144
+      ],
+      "dpi": 300,
+      "vector_pdf": true
+    },
+    {
+      "figure": "contribution_noise_width_fidelity",
+      "png_size": [
+        2734,
+        1828
+      ],
+      "dpi": 300,
+      "vector_pdf": true
+    },
+    {
+      "figure": "contribution_prompt_seams",
+      "png_size": [
+        2434,
+        1834
+      ],
+      "dpi": 300,
+      "vector_pdf": true
+    },
+    {
+      "figure": "contribution_noise_width_quality",
+      "png_size": [
+        2734,
+        1828
+      ],
+      "dpi": 300,
+      "vector_pdf": true
+    }
+  ],
+  "inspected_release_files": 104,
+  "csv_release_line_endings": "LF; original HOME artifacts preserved",
+  "independent_source_release_hash_checks": 40,
+  "cpu_regression_tests_passed": 30,
+  "cpu_geometry_integration_checks": 15
+}

@@ -343,3 +343,35 @@ The matched Stage 1 comparison requires a verified Stage 1 EMA checkpoint with t
 The matched Stage 1 sampler comparison requires a separately verified EMA checkpoint. Qin local seam acceleration requires a matching future-key protocol. SAN and R2ET transfer require compatible rigs and user-approved training. Prompt baselines retain the 22-joint and missing-output qualifications. Music comparisons retain the Bailando test-music exposure caveat. Tokenization comparisons retain their distinct joint spaces and bitrates. Articulation spectral distances and music roughness remain limitations of the evaluated methods.
 
 Future work includes verified builder and training logs, a matched Stage 1 checkpoint, and a validated external feature encoder if learned-feature distribution scores are needed. Contextual genre accuracy and blind evaluations of music quality remain open. The legacy small Transformer comparison is optional unless the paper claims an advantage over that baseline.
+
+
+## Validated contribution sensitivity studies (December 2026)
+
+These new results are inference-only studies on the released bridge checkpoint,
+with seeds 0/1/2 and pointwise 95% clustered bootstrap intervals (1,000 draws,
+seed 2026). They do not replace historical benchmarks or establish matched-training
+architectural superiority. The LaTeX scientific claims remain unchanged pending
+independent review. Full results: [Contribution evidence](CONTRIBUTION_EVIDENCE.md),
+[compact tables](docs/evaluation/contributions/README.md),
+[figure index](docs/evaluation/contributions/FIGURE_INDEX.md).
+
+| Study | Population / paired unit | Main validated result | Qualification |
+| --- | --- | --- | --- |
+| A: noise width | 107,136 metric rows; 13 LaFAN1 sequences; gaps 5/15/30/45 | Hand ramp minus stored curve L2P: -0.00654 [-0.01198, -0.00141] at gap 5; stored curve has lower L2P at longer tested gaps | Fixed-checkpoint initialization sensitivity; stored fit provenance unverified; no universal winner |
+| B: prompt seams | 32 authored prompts, 3 seeds, 3 methods; 288 summaries | Rotation crossfade minus bridge seam acceleration: +2.61259 [2.24447, 3.02356] cm/frame² | Bone-preserving SLERP/root LERP, four-frame overlap, equal 284-frame duration; one specified crossfade baseline |
+| B: target adherence | Same paired prompts, five stage targets and five dials | Bridge hit rate 27.875% [25.582%, 30.458%] | Limited absolute control; per-dataset calibration differs from historical prompt tables |
+| C: temporal sensitivity | 68 AIST++ windows; matched subset 16 sequences / 8 tracks | Coupled 15-frame normalized articulation residual 0.69520 [0.57995, 0.81500]; position-aligned control 0.000661 [0.000639, 0.000683] | Residuals use nonwrapped support; association with synchronization unavailable after boundary exclusions (2 sequences, 1 track); no causal claim |
+
+![Fixed-checkpoint noise sensitivity](docs/evaluation/figures/contribution_noise_width_fidelity.png)
+![Bone-preserving multi-window comparison](docs/evaluation/figures/contribution_prompt_seams.png)
+
+The nominal 12 bits/s action payload excludes skeleton, weights and other side
+information. Training includes position, velocity and skating losses with weights
+5, 10 and 2 in addition to flow matching; the supported architectural distinction
+is the absence of a separate autoencoder reconstruction decoder and FSQ commitment
+loss. Transfer preserves selected descriptors, not proven skeleton independence.
+Code-cache entropy is descriptive because builder-checkpoint provenance remains
+unverified. Motorica was excluded from gradient training but included in some
+preprocessing statistics. AIST++ music specificity remains inconclusive and
+beat-shaped noise increases acceleration. Existing negative spectral/retrieval
+findings, external protocol caveats and missing Stage 1 EMA remain unchanged.
