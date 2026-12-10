@@ -1,9 +1,36 @@
-\section{Additional Analyses}
+\section{Ablation Studies and Failure Analysis}
 \label{sec:ablations}
-These analyses hold the released weights fixed and vary inputs or sampling.
+The analyses below hold the evaluated weights fixed and vary the conditioning inputs or the sampling procedure.
 
-\paragraph{What the prior gains from each input.}
-Table~\ref{tab:context} reports the prior's teacher-forced cross-entropy over 139 test windows. Text is the most informative single input, reducing the cost of an action from 4.69 to 3.89 bits (paired reduction 0.80 [0.67, 0.93]), and the previous window's actions add a further 0.21 bits. A caption therefore narrows the choice of action without fixing it, consistent with the action vocabulary carrying little that the caption can name beyond travel and height. Music alone helps slightly on windows that have audio, but adding it to text and previous actions has no measurable effect: given the caption, the track says almost nothing about which actions follow, which is why we route music through the noise instead of the prior.
+\subsection{How Does Noise Width Affect In-betweening?}
+\label{sec:width_analysis}
+Every width tested keeps the supplied poses exact. Table~\ref{tab:width} compares a binary coupling with zero mean~\cite{albergo2024couplings}, binary width with interpolated mean, a hand ramp $\sqrt{\min(d,59)/59}$ with interpolated mean, and the checkpoint's measured width from Eq.~\eqref{eq:bridge_width}. All use the same bridge checkpoint, observed poses, and paired draws.
+
+\begin{table}[t]
+\centering
+\caption{Width ablation on one bridge checkpoint, LaFAN1 Subject~5 (2{,}232 windows per gap, three seeds). L2P at each gap; seam and whole-clip acceleration (cm/frame$^2$) and seed diversity (cm) at gap 30. All variants land exactly.}
+\label{tab:width}
+\small
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+ & \multicolumn{4}{c}{L2P} & \multicolumn{3}{c}{Gap 30} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Width & 5 & 15 & 30 & 45 & Seam & Clip & Div. \\
+\midrule
+Binary, $\mu{=}0$~\cite{albergo2024couplings} & 11.16 & 12.32 & 13.77 & 16.19 & 32.86 & 13.35 & 29.0 \\
+Binary, interp.\ $\mu$ & 5.08 & 3.98 & 3.60 & 4.07 & 17.69 & 8.72 & 21.7 \\
+Hand ramp & \textbf{0.345} & 0.995 & 1.805 & 2.596 & 2.50 & 7.79 & 6.6 \\
+Measured (ours) & 0.352 & \textbf{0.816} & \textbf{1.530} & \textbf{2.294} & \textbf{1.11} & \textbf{0.92} & 7.0 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+The interpolated mean cuts binary L2P by about one half to three quarters, depending on the gap. The hand ramp achieves slightly lower L2P at five frames (ramp minus measured $-0.0065$ [$-0.0120$, $-0.0014$]); the measured width improves L2P at gaps of 15, 30 and 45 by 0.18 [0.15, 0.21], 0.27 [0.21, 0.35] and 0.30 [0.19, 0.45], respectively. At gap 30 the measured width reduces whole-clip acceleration from the ramp's 7.79 to 0.92\,cm/frame$^2$. Its sample diversity rises from 1.9\,cm at gap 5 to 10.4\,cm at gap 45. Figure~\ref{fig:widthfidelity} reports complementary fidelity metrics. The measured and ramp widths differ little at distance one (0.15 versus 0.13) and more at distance five (0.55 versus 0.29). These observations describe test-time sensitivity of a checkpoint fine-tuned with the measured width. Matched-training performance across widths remains untested.
+
+\subsection{What Limits Language Control?}
+Table~\ref{tab:context} tests conditioning inputs using teacher-forced cross-entropy over 139 held-out windows. Text reduces the cost by 0.80 [0.67, 0.93] bits/action versus no context, and providing previous actions alongside text reduces it by a further 0.21 bits/action at the point estimate. Adding music to both gives a similar score in this protocol.
 
 \begin{table}[t]
 \centering
@@ -23,11 +50,11 @@ All & 3.672 [3.458, 3.881]\\
 \end{tabular}
 \end{table}
 
-\paragraph{Guidance and planner.}
-Classifier-free guidance on text and actions together raises the level hit rate by 16.2 points [5.1, 28.3] at seed 0, while travel and reach intervals include zero: guidance amplifies what the actions can express but cannot add what they do not carry. Sweeping one dial word at a time gives travel Spearman correlations of 0.83--0.92 across datasets, for two action labels per dataset. In two illustrative free-form instructions the planner raised travel hits from 0/6 to 4/6 and level hits from 0/6 to 2/6; these are examples, not population estimates.
+Classifier-free guidance on text and actions raises level hit rate by 16.2 points [5.1, 28.3] at seed 0; travel and reach intervals include zero. Sweeping one dial word at a time gives travel correlations of 0.83--0.92 across datasets for two action labels per dataset. In two illustrative free-form instructions the planner increases travel hits from 0/6 to 4/6 and level hits from 0/6 to 2/6. Together with the reach retrieval and replay controls, these results show that the evaluated pipeline is easier to steer on some descriptors than others. They leave open how much of the limitation comes from the code representation, the generator, and selection by the prior. In chained prompts the exact four-frame prefix also constrains the starting motion; the experiment does not isolate how this affects rapid changes of intent (Fig.~\ref{fig:promptseams}).
 
-\paragraph{Sampling steps.}
-With 2, 5 and 10 Euler steps, FineDance MPJPE is 18.37, 19.63 and 20.49\,cm (80 windows, seed 0), so more steps do not help this model. An earlier single-skeleton version of the model showed the same pattern and a strong high-frequency excess in generated motion; we low-pass positions at 6\,Hz before computing any dial for this reason.
+\subsection{Is the Sampler Temporally Shift Equivariant?}
+\label{sec:shift_analysis}
+The mechanism in Eq.~\eqref{eq:beatlti} predicts phase locking under temporal shift equivariance. On matched AIST++ windows we shift noise, beat phase, and chunk-aligned actions together and compare the result with the shifted reference output. The articulation residual, normalized by the effect of a fresh noise draw on the same support, is 0.695 [0.580, 0.815] at 15 frames and 0.689 [0.582, 0.809] at 30. Shifting the learned frame embeddings as well reduces the residual to about 0.0007 (Fig.~\ref{fig:temporalshift}). The intervention accounts for most of the measured discrepancy for these shifts, this checkpoint, and the nonwrapped interior articulation metric. When scoring beat locking without crossing the circular seam, only two sequences from one track retain enough beats. The data cannot establish an association between shift residual and beat locking or predict the effect of a different position encoding.
 
-\paragraph{Distribution diagnostics.}
-We compare descriptor distributions with training-normalized Wasserstein distances and compare articulation power spectra. Correct actions bring the spectrum closer to real motion than no actions on four datasets, with AIST++ inconclusive (Table~\ref{tab:motionci}). These handcrafted measures are not learned-feature FID or perceptual judgments.
+\subsection{Sampling and Distribution Diagnostics}
+On 80 FineDance windows at seed 0, 2, 5 and 10 Euler steps yield MPJPE of 18.37, 19.63 and 20.49\,cm, respectively. An earlier single-skeleton model showed a similar pattern and excess high-frequency energy. We low-pass positions at 6\,Hz before computing the dials. We also compare training-normalized Wasserstein distances of descriptor distributions and articulation power spectra. Correct actions bring the spectrum closer to real motion than null actions on four datasets, with AIST++ inconclusive (Table~\ref{tab:motionci}). These diagnostics quantify selected motion properties and do not evaluate perceptual quality.
