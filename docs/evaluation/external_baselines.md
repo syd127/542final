@@ -36,13 +36,13 @@ The previously cached generic T2M-GPT normalization was archived when the job's 
 
 ## Reproduction and remaining work
 
-The experiment entry points are `experiments/ext_edge_job.sh`, `ext_mdm_job.sh`, `ext_t2m_gpt_job.sh`, `ext_motiongpt_job.sh`, and `ext_bailando_job.sh`. Each job reads the existing packed data and writes into a distinct HOME result directory. Reuse the existing per-sample NPZ and feature caches when recovering a failed or timed-out job. `ext_prompt.py` contains the rephrase and scoring protocol. `ext_tokenizer_job.sh` covers the two HumanML3D tokenizers and `ext_bailando_job.sh tokenizer` covers Bailando's AIST++ tokenizer on CPU. `ext_tokenizer_summary.py` regenerates the [aggregate tokenizer table](external_tokenizers.csv) from the three external motion CSVs and run 67022732.
+The experiment entry points are `experiments/external/ext_edge_job.sh`, `ext_mdm_job.sh`, `ext_t2m_gpt_job.sh`, `ext_motiongpt_job.sh`, and `ext_bailando_job.sh`. Each job reads the existing packed data and writes into a distinct HOME result directory. Reuse the existing per-sample NPZ and feature caches when recovering a failed or timed-out job. `ext_prompt.py` contains the rephrase and scoring protocol. `ext_tokenizer_job.sh` covers the two HumanML3D tokenizers and `ext_bailando_job.sh tokenizer` covers Bailando's AIST++ tokenizer on CPU. `ext_tokenizer_summary.py` regenerates the [aggregate tokenizer table](external_tokenizers.csv) from the three external motion CSVs and run 67022732.
 
 After a prompt job completes, run the paired audit with its existing CSVs:
 
 ```bash
 base="$HOME/rhythmflow-542final/eval"
-"$HOME/.venvs/rhythmflow-542final/bin/python" -B experiments/ext_prompt_summary.py \
+"$HOME/.venvs/rhythmflow-542final/bin/python" -B experiments/external/ext_prompt_summary.py \
   --model "$MODEL" --plan "$RUN/plan.csv" --external "$RUN/results/prompt.csv" \
   --historical "$base/67022732/prompt/prompt.csv" \
   --retrieval "$base/targeted-4826a6f.B2PJd4/retrieval/retrieval_text_only.csv" \
@@ -57,12 +57,12 @@ Replay the music audit and export the publication tables from verified artifacts
 base="$HOME/rhythmflow-542final/eval"
 targeted="$base/targeted-4826a6f.B2PJd4"
 py="$HOME/.venvs/rhythmflow-542final/bin/python"
-"$py" -B experiments/ext_music_summary.py \
+"$py" -B experiments/external/ext_music_summary.py \
   --plan "$targeted/music_plan/beat_plan.csv" --rhythmflow "$targeted/bpm_matched_beats/beats.csv" \
   --bailando "$base/external-bailando.bFRlJFmP/results/beats.csv" --out "$REPORT/music.csv"
-"$py" -B experiments/ext_publish_tables.py --prompt-root "$PROMPT_AUDITS" \
+"$py" -B experiments/external/ext_publish_tables.py --prompt-root "$PROMPT_AUDITS" \
   --controls docs/evaluation/retrieval.csv --music "$REPORT/music.csv" --out "$REPORT"
-"$py" -B experiments/ext_baseline_figures.py --prompt "$REPORT/external_prompt.csv" \
+"$py" -B experiments/external/ext_baseline_figures.py --prompt "$REPORT/external_prompt.csv" \
   --music "$REPORT/external_music.csv" --out "$REPORT/figures"
 ```
 
@@ -113,24 +113,24 @@ edge="$base/external-edge-full-124426"
 py="$HOME/.venvs/rhythmflow-542final/bin/python"
 REPORT="$base/edge-release-replay"
 
-"$py" -B experiments/ext_edge_audit.py \
+"$py" -B experiments/external/ext_edge_audit.py \
   --plan "$targeted/music_plan/beat_plan.csv" --motion "$edge/motion" \
   --beats "$edge/results/beats.csv" --features "$HOME/baselines/edge/features" \
   --audio "$HOME/baselines/edge/audio/data/raw/aist_music/wav/wav" \
-  --checkpoint "$HOME/baselines/edge/checkpoint.pt" --adapter experiments/ext_edge.py \
+  --checkpoint "$HOME/baselines/edge/checkpoint.pt" --adapter experiments/external/ext_edge.py \
   --job-id 158153 --elapsed-seconds 409 \
   --source-commit 09cd0ba17cabf2ecf8ddd5d73ab8f351f674b500 \
   --upstream-commit 17c3428669ed6733edd9d8c66f7dc62060b8e46d \
   --out "$REPORT/edge-audit"
 
-"$py" -B experiments/ext_music_summary.py \
+"$py" -B experiments/external/ext_music_summary.py \
   --plan "$targeted/music_plan/beat_plan.csv" \
   --rhythmflow "$targeted/bpm_matched_beats/beats.csv" \
   --bailando "$base/external-bailando.bFRlJFmP/results/beats.csv" \
   --edge "$edge/results/beats.csv" --edge-job-id 158153 \
   --out "$REPORT/external_music.csv"
 
-"$py" -B experiments/ext_baseline_figures.py \
+"$py" -B experiments/external/ext_baseline_figures.py \
   --prompt docs/evaluation/external_prompt.csv \
   --music "$REPORT/external_music.csv" --out "$REPORT/figures"
 ```

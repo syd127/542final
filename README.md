@@ -10,8 +10,6 @@ writes the latent actions from a prompt phrased in kinematic terms.
 
 ![Method overview. Generating: a prompt is planned into one caption per two seconds, a language model writes four latent actions per caption (or an encoder reads them from a real clip), and a flow-matching generator turns them into motion on the given skeleton, with optional keyframes and sound. Training: three stages.](docs/method.png)
 
-This file records what was built, what the numbers say, and what did **not** work.
-
 ## Demos
 
 **In-betweening.** The first and last frames (grey ghosts) are given and the generator
@@ -53,13 +51,23 @@ prompt ──(planner, optional)──► one caption per 2 s ──(language mo
 
 Longer clips are chained: the last 4 frames of one window are the exact first frames of
 the next, so windows join without blending.
-## Archived Test Evaluation with CPU Corrections
 
-The baseline evaluations and inference-time ablation studies were conducted using the shipped pretrained checkpoints, without additional model training. The evaluation covers 139 test sequences across five datasets.
+## Results
 
-The tables in this section describe archived inference run 67022732. The [final evaluation summary](FINAL_EVALUATION_SUMMARY.md) reports the corrected results from targeted run 2811 separately. The [provenance audit](EVALUATION_PROVENANCE.md) records which calibration steps can be reproduced.
+Everything below uses the shipped checkpoints, with no extra training. There are two
+evaluation runs, and both are kept:
 
-### Latent Action Reconstruction
+- **Archived run 67022732**, with CPU corrections: 139 test sequences across the five
+  datasets. Its tables follow, under their original protocols.
+- **Targeted run 2811**: corrected and extended measurements. See the
+  [final evaluation summary](FINAL_EVALUATION_SUMMARY.md) and the
+  [release tables and figures](docs/evaluation/README.md).
+
+The [provenance audit](EVALUATION_PROVENANCE.md) records which calibration steps can be
+reproduced. Results from earlier checkpoints, and the original evaluation plan, are in
+[docs/history.md](docs/history.md).
+
+### Latent action reconstruction
 
 Mean joint error (cm), lower is better.
 
@@ -73,7 +81,7 @@ Mean joint error (cm), lower is better.
 
 Reference latent actions consistently improve motion reconstruction across all five datasets. Cross-skeleton experiments also demonstrate the transfer of kinematic attributes, particularly travel and body height.
 
-### Keyframe In-betweening
+### Keyframe in-betweening
 
 LaFAN1 Subject 5 benchmark, L2P (lower is better).
 
@@ -86,7 +94,7 @@ LaFAN1 Subject 5 benchmark, L2P (lower is better).
 
 The keyframe bridge achieves zero landing error and improves reconstruction compared with SLERP, particularly for longer gaps. The evaluation report documents the benchmark protocol and context differences.
 
-### Prompt Conditioning
+### Prompt conditioning
 
 Attribute hit rate (%), higher is better.
 
@@ -100,7 +108,7 @@ Attribute hit rate (%), higher is better.
 
 Text conditioning substantially improves travel, energy, and level control. The oracle-action comparison suggests that limitations in the latent representation and generator may contribute to the remaining control errors.
 
-### Music Conditioning
+### Music conditioning
 
 Beat-shaped noise produces track-specific changes in bounce synchronization without additional training.
 
@@ -112,17 +120,7 @@ Beat-shaped noise produces track-specific changes in bounce synchronization with
 
 Stronger beat conditioning generally improves bounce synchronization while increasing motion roughness. These results do not establish full-body synchronization or improved naturalness.
 
-### Evaluation Scripts
-
-- [Motion generation and keyframes](experiments/eval_motion.py)
-- [Prompt conditioning](experiments/eval_prompt.py)
-- [Music conditioning](experiments/eval_beats.py)
-- [Statistical analysis](experiments/eval_summary.py)
-- [Great Lakes evaluation job](experiments/eval_job.sh)
-
-## Final Targeted Test Evaluation
-
-The [release tables and figures](docs/evaluation/README.md) summarize the corrected test evaluation from job 2811. The archived tables above retain their original protocols.
+### Targeted run 2811
 
 - **Verified and recomputed.** Replayed packed normalization and prior audio statistics, audited donor reuse, recomputed paired music effects and handcrafted distribution metrics, and rendered six frame-exact 30 fps previews.
 - **Implemented and CPU-verified.** Caption-only retrieval, seeded cross-sequence action donors and target exclusions, tempo-matched audio planning, and checkpoint–sampler compatibility checks.
@@ -131,7 +129,7 @@ The [release tables and figures](docs/evaluation/README.md) summarize the correc
 - **Blocked or future work.** Matched Stage 1 Gaussian samplers require a verified Stage 1 EMA checkpoint. Learned-feature FID/FMD requires an appropriate pretrained evaluation encoder and matching trajectories. Perceptual musicality has no blind evaluation.
 - **Motorica scope.** Both checkpoint argument sets exclude Motorica. Exact CPU replay establishes Motorica participation in packed normalization, and replay supports its participation in packed dial quantiles. The original bridge-curve fit scope is unresolved. Use the recorded training exclusion rather than claiming full preprocessing isolation.
 
-### Pure Gaussian Noise Ablation
+### Pure Gaussian noise ablation
 
 To evaluate the effect of beat-shaped noise, we compare pure Gaussian noise (`ordinary`), own-track beat noise, and swapped-track beat noise using the same pretrained generator, test windows, skeletons, latent actions, random noise draws, and five Euler sampling steps, without additional training.
 
@@ -149,240 +147,53 @@ The results closely reproduce the poster findings, although the reconstructed te
 
 [Evaluation script](experiments/eval_beats.py) · [Poster results](docs/evaluation/README.md)
 
-### Selected evaluation figures
+### Latent actions vs a reconstruction tokenizer
+
+Two generators trained with the same recipe for 25,000 steps differ only in the action
+encoder: end to end with no decoder (the current method), or a reconstruction tokenizer
+trained first and then frozen. At this matched budget the tokenizer's codes transfer
+better between bodies in 6 of 8 pairs and reconstruct better on every dataset; the
+end-to-end codes mostly carry travel and height. These are early-training models from a
+single seed. Setup, tables and caveats: [tokenizer comparison](docs/evaluation/tokenizer_comparison.md).
+
+### Contribution sensitivity studies (December 2026)
+
+These new results are inference-only studies on the released bridge checkpoint,
+with seeds 0/1/2 and pointwise 95% clustered bootstrap intervals (1,000 draws,
+seed 2026). They do not replace historical benchmarks or establish matched-training
+architectural superiority. The LaTeX scientific claims remain unchanged pending
+independent review. Full results: [contribution evidence](https://github.com/syd127/542final/blob/042eeaaa427cc3fba601130651cf6cd36d78a5c8/CONTRIBUTION_EVIDENCE.md) (removed from the tree in `2844f6b`; linked at its last commit),
+[compact tables](docs/evaluation/contributions/README.md),
+[figure index](docs/evaluation/contributions/FIGURE_INDEX.md).
+
+| Study | Population / paired unit | Main validated result | Qualification |
+| --- | --- | --- | --- |
+| A: noise width | 107,136 metric rows; 13 LaFAN1 sequences; gaps 5/15/30/45 | Hand ramp minus stored curve L2P: -0.00654 [-0.01198, -0.00141] at gap 5; stored curve has lower L2P at longer tested gaps | Fixed-checkpoint initialization sensitivity; stored fit provenance unverified; no universal winner |
+| B: prompt seams | 32 authored prompts, 3 seeds, 3 methods; 288 summaries | Rotation crossfade minus bridge seam acceleration: +2.61259 [2.24447, 3.02356] cm/frame² | Bone-preserving SLERP/root LERP, four-frame overlap, equal 284-frame duration; one specified crossfade baseline |
+| B: target adherence | Same paired prompts, five stage targets and five dials | Bridge hit rate 27.875% [25.582%, 30.458%] | Limited absolute control; per-dataset calibration differs from historical prompt tables |
+| C: temporal sensitivity | 68 AIST++ windows; matched subset 16 sequences / 8 tracks | Coupled 15-frame normalized articulation residual 0.69520 [0.57995, 0.81500]; position-aligned control 0.000661 [0.000639, 0.000683] | Residuals use nonwrapped support; association with synchronization unavailable after boundary exclusions (2 sequences, 1 track); no causal claim |
+
+![Fixed-checkpoint noise sensitivity](docs/evaluation/figures/contribution_noise_width_fidelity.png)
+![Bone-preserving multi-window comparison](docs/evaluation/figures/contribution_prompt_seams.png)
+
+The nominal 12 bits/s action payload excludes skeleton, weights and other side
+information. Training includes position, velocity and skating losses with weights
+5, 10 and 2 in addition to flow matching; the supported architectural distinction
+is the absence of a separate autoencoder reconstruction decoder and FSQ commitment
+loss. Transfer preserves selected descriptors, not proven skeleton independence.
+Code-cache entropy is descriptive because builder-checkpoint provenance remains
+unverified. Motorica was excluded from gradient training but included in some
+preprocessing statistics. AIST++ music specificity remains inconclusive and
+beat-shaped noise increases acceleration. Existing negative spectral/retrieval
+findings, external protocol caveats and missing Stage 1 EMA remain unchanged.
+
+### Selected figures
 
 [Figure index, vector PDFs, and reproducibility](docs/evaluation/figures/README.md)
 
 | Motion reconstruction | Prompt conditioning | Music synchronization and roughness |
 | --- | --- | --- |
 | [![Corrected MPJPE across datasets](docs/evaluation/figures/01_motion_mpjpe.png)](docs/evaluation/figures/01_motion_mpjpe.pdf) | [![Matched prompt hit rates and caption retrieval effects](docs/evaluation/figures/06_prompt_hit_rates.png)](docs/evaluation/figures/06_prompt_hit_rates.pdf) | [![Matched beat specificity and acceleration trade-off](docs/evaluation/figures/13_music_tradeoff.png)](docs/evaluation/figures/13_music_tradeoff.pdf) |
-
-## Latent Actions vs a Reconstruction Tokenizer
-
-**Question.** The latent actions are learned end to end through the generator's training
-loss (flow matching plus the position, velocity and skating terms), with no reconstruction
-decoder of their own. This is the architectural distinction named in the contribution
-studies below. Is it better than the usual two-stage recipe, in which a tokenizer learns codes
-by reconstructing motion and the generator is trained on them afterwards?
-
-**Setup.** Two generators trained from scratch with the same recipe, data, seed handling
-and step count (25,000 steps, Motorica held out). They differ only in the action encoder:
-
-- **End to end, no decoder:** the current method. The encoder trains end to end with the generator.
-- **Reconstruction tokenizer:** the same `ActionEncoder` (same size, joint pooling, FSQ 4×4×4,
-  so 64 codes, 4 per 2 s, 12 bits/s), first trained as an autoencoder with a
-  skeleton-conditioned decoder ([src/tokenizer.py](src/tokenizer.py), 17,627 steps, held-out
-  reconstruction 16–19 cm on the dance sets and 34 cm on LaFAN1), then frozen while the generator
-  trains on its codes (`src/train.py --frozen-encoder`).
-
-Both are scored with [experiments/eval_motion.py](experiments/eval_motion.py) on the test
-split (`--parts motion wrong_motion transfer`, identical windows, donors and transfer targets),
-and compared by [experiments/claim2_compare.py](experiments/claim2_compare.py). Brackets are
-95% bootstrap intervals over source sequences; differences are paired.
-
-**Cross-body transfer.** Spearman correlation between the source clip's five dials and the
-output's, averaged over the dials. Higher is better.
-
-| Actions from → body | End to end | Tokenizer | Tokenizer − end to end |
-|---|---:|---:|---:|
-| AIST++ → FineDance | 0.22 | 0.55 | +0.33 [0.17, 0.46] |
-| AIST++ → Motorica | 0.17 | 0.53 | +0.36 [0.23, 0.45] |
-| FineDance → AIST++ | 0.27 | 0.47 | +0.21 [0.07, 0.34] |
-| FineDance → Motorica | 0.25 | 0.44 | +0.19 [0.06, 0.32] |
-| Motorica → AIST++ | 0.22 | 0.35 | +0.12 [0.02, 0.22] |
-| Motorica → FineDance | 0.34 | 0.44 | +0.10 [0.02, 0.19] |
-| Motorica → Motorica | 0.20 | 0.33 | +0.13 [−0.02, 0.27] |
-| 100STYLE → LaFAN1 | 0.46 | 0.27 | −0.18 [−0.25, −0.11] |
-
-Wrong actions (another clip's) score −0.07 to 0.10 for both, so both sets of codes are
-specific to their clip.
-
-**Joint error with correct actions** (cm, lower is better): the tokenizer is lower on every
-dataset, by 1.0–3.2 cm (AIST++ 23.5 → 21.6, FineDance 21.1 → 19.7, Motorica 22.9 → 21.8,
-LaFAN1 37.4 → 34.1, 100STYLE 20.0 → 18.8). Intervals exclude zero except on LaFAN1.
-
-**What the codes carry** (per-dial correlation with correct actions, end to end / tokenizer):
-
-| Dial | Dance pairs (AIST++, FineDance, Motorica) | 100STYLE → LaFAN1 |
-|---|---|---|
-| Travel | 0.59–0.79 / 0.55–0.76 | 0.93 / 0.90 |
-| Level (height) | 0.06–0.50 / 0.37–0.63 | 0.54 / −0.30 |
-| Reach | −0.22–0.21 / 0.20–0.82 | 0.05 / −0.06 |
-| Energy | −0.13–0.22 / 0.09–0.56 | 0.53 / 0.45 |
-
-**Findings.**
-
-- **Having no reconstruction decoder is not an advantage.** At a matched budget, a standard
-  reconstruction tokenizer gives codes that transfer better between bodies (6 of 8 cells, by
-  0.10–0.36) and reconstruct better on every dataset. The one exception is 100STYLE → LaFAN1, where
-  the tokenizer's actions get the height wrong on the LaFAN1 body.
-- **End-to-end codes mostly carry travel and height.** The tokenizer's codes carry travel equally
-  well (slightly lower, by 0.03–0.07) and also carry reach and energy, which the end-to-end codes
-  barely encode.
-- **What holds for both:** discrete actions at a nominal 12 bits/s, pooled over joints, whose
-  selected kinematic descriptors transfer between skeletons, including to and from the Motorica
-  body excluded from training. They are specific to their clip. As noted in the contribution
-  studies, this does not prove skeleton independence.
-- **Scope.** One seed and 25,000 of the usual 400,000 steps, so these are early-training models. The
-  tokenizer's encoder also received 17,627 extra steps of its own training. Motorica was excluded
-  from gradient training, but it was not fully held out of preprocessing (see Motorica scope above).
-  A full-length generator on tokenizer codes (about 31 GPU-hours) is the natural next step.
-
-[Full tables, including no-action and wrong-action joint error](docs/evaluation/claim2_tokenizer.md) ·
-[CSV](docs/evaluation/claim2_tokenizer.csv)
-
-## Historical Results
-
-The following baselines, checkpoints, and protocols are historical. The archived test run and subsequent CPU audit are described above.
-
-### The generator, and the unseen skeleton
-
-Mean joint error of sampled 2-second clips, with and without latent actions read from
-the real clip (400,000 steps).
-
-| Dataset | With actions | Without | Codes in use (of 64) |
-|---|---|---|---|
-| AIST++ | 20.9 cm | 33.2 cm | 45 |
-| FineDance | 18.5 cm | 29.7 cm | 46 |
-| **Motorica (never seen)** | 21.1 cm | 33.1 cm | 51 |
-| LaFAN1 | 35.0 cm | 150.4 cm | 42 |
-| 100STYLE | 19.4 cm | 81.5 cm | 46 |
-
-The historically held-out Motorica skeleton landed within a centimetre of the seen dance sets in this comparison. A model that did
-train on Motorica reached 18.5 cm on it at the point we stopped it, against 22.1 cm for
-the held-out model at the same step.
-
-### Latent actions transfer between bodies
-
-Actions are read from a clip on one skeleton and played on another. The score is the
-rank correlation between the source clip's kinematic dials and the output's, averaged
-over the five dials (192 clip pairs per row).
-
-| Actions from → body | Actions | Wrong actions | Same body (ceiling) |
-|---|---|---|---|
-| AIST++ → FineDance | 0.29 | 0.03 | 0.36 |
-| 100STYLE → LaFAN1 | 0.39 | −0.01 | 0.46 |
-| AIST++ → **Motorica** | 0.33 | 0.02 | 0.38 |
-| FineDance → **Motorica** | 0.36 | 0.03 | 0.39 |
-| **Motorica** → AIST++ | 0.41 | −0.02 | 0.34 |
-| **Motorica** → **Motorica** | 0.32 | −0.05 | 0.28 |
-
-- Actions transfer almost as well to another body as to their own, including to and from
-  the unseen skeleton. Wrong or missing actions score about zero.
-- **The codes carry limited information.** Travel comes through at 0.74–0.88 and height
-  at 0.2–0.55; energy, reach and upper-versus-lower emphasis at 0.0–0.5. Four codes per
-  clip mostly say where the body goes and how high it is.
-- On the LaFAN1 body, dance actions come out crouched. LaFAN1 has a lot of crawling
-  data and a rest pose that is not a T-pose.
-
-### Keyframes
-
-In-betweening with 2-frame strips at both ends. "Seam" is acceleration around the
-keyframes relative to the real clip; 1.0 would be indistinguishable.
-
-| Dataset | Bridge | Overwrite keyframes ("pinning") | Keyframes as input only |
-|---|---|---|---|
-| AIST++ | **0 cm**, 5.3x | 0 cm, 13.2x | 2.2 cm off, 10.0x |
-| FineDance | **0 cm**, 1.6x | 0 cm, 4.2x | 2.0 cm off, 2.5x |
-| Motorica (never seen) | **0 cm**, 2.0x | 0 cm, 6.2x | 4.4 cm off, 2.7x |
-| LaFAN1 | **0 cm**, 3.1x | 0 cm, 6.4x | 6.3 cm off, 3.9x |
-| 100STYLE | **0 cm**, 3.3x | 0 cm, 8.4x | 3.1 cm off, 5.2x |
-
-- Overwriting keyframes lands them but leaves a pop: the neighbouring frames followed
-  the model's own, slightly different, idea of where the keyframe was.
-- The bridge lands them exactly with a seam 2.5–3x smoother than overwriting, at no
-  extra sampling cost, and free generation is unchanged. It is not yet at 1.0.
-- Optimising the starting noise (DNO) also removes the pop (seam 0.5–1.0x on an earlier
-  checkpoint) but costs about 200 network passes per clip instead of 5. A hand-written
-  guidance step made the seam worse.
-- The bridge window is measured: a real pose has drifted 0.13 standard deviations one
-  frame after a known one, 0.48 after five, 0.88 after 59.
-
-### Prompts
-
-Bits needed to predict one latent action, lower is better.
-
-| Inputs given | Small transformer baseline | Fine-tuned Phi-4-mini |
-|---|---|---|
-| Nothing | 4.43 | 4.47 |
-| Music only | 4.37 | 4.43 |
-| Preceding actions only | 3.93 | 4.02 |
-| Text only | 3.98 | **3.74** |
-| All three | 3.72 | **3.59** |
-
-A caption removes about 0.7 of 4.5 bits: it narrows the choice of action without
-fixing it. End to end, with the words asked for compared against the words measured on
-the generated motion:
-
-| Asked for | Measured | |
-|---|---|---|
-| "covering a lot of ground" | travelling in 10 of 10 windows | works |
-| "staying in one spot" | in place in 10 of 10 | works |
-| "very slowly" | slow in 10 of 10 | works |
-| "very low to the ground" | low in 5 of 5 | works |
-| "very fast" | fast in 0 of 10 | fails |
-| "limbs stretched wide" | compact in 5 of 5 | fails |
-
-- This is the pattern the transfer test predicts: prompts control what the latent
-  actions carry (travel, height) and not what they do not (energy, reach).
-- Generated motion is biased towards slow.
-- Two training-free strength knobs (`--text-guidance`, `--action-guidance`) help only
-  slightly: "very fast" in 1 window of 5.
-- The planner handles clear instructions with a progression ("a tired robot warming up,
-  then dancing hard" becomes robot-style walking, then hip-hop) and misses nuance.
-
-### Music
-
-Music was the original goal and is the main negative result.
-
-- **Real dance barely passes the standard test.** The beat alignment score separates a
-  clip's own track from another by only 0.01–0.02. The vertical bounce, averaged around
-  each beat, separates them 2.4–4.5x, so that is what we measure. Classical Chinese
-  dance in FineDance shows no beat-locking at all.
-- **The latent actions barely depend on the music.** Given the caption, the track is
-  worth 0.02 bits or less, even on songs heard in training.
-- **A trained audio input has no effect on timing**, with the generator frozen or not.
-- **Optimising the noise against a beat score is an artefact.** The score rises, but so
-  does a control (real motion delayed to fit the *wrong* track), the feet do not follow,
-  and the motion moves by under a centimetre.
-- **Sound-shaped noise works, at a cost.** Mixing a fixed random projection of the
-  beat phase into the starting noise locks the whole body to whichever track shaped it,
-  with no training:
-
-| Share of noise from the beat | Bounce lock (given / other track) | Foot lock | Acceleration vs real |
-|---|---|---|---|
-| Real dance | 1.17 / 0.65 | 0.94 / 0.64 | 1.0x |
-| 0 | 0.78 / 0.77 | 0.71 / 0.71 | 1.6x |
-| 20% | 1.07 / 0.79 | 1.10 / 0.76 | 2.1x |
-| 30% | 1.49 / 0.82 | 1.43 / 0.83 | 2.8x |
-| 50% | 2.43 / 0.78 | 2.23 / 0.74 | 5.0x |
-
-  About 20% matches real dance; beyond 30% the motion is too rough. With all audio
-  features at 30%, the motion's self-similarity follows the music's (0.20 against 0.05
-  for another track; real dance 0.12 against 0.03).
-- **Why it only half works.** If a generator commutes with time shifts, noise that
-  repeats on the beat gives motion that repeats on the beat, exactly. Ours has absolute
-  frame positions and is about halfway there (shift error 0.54–0.66 on dance, 1.0 on
-  walking).
-
-### Findings from the first version
-
-The first version was a single-skeleton, music-conditioned in-betweening model on
-AIST++. Its code is in git history at `2c1afd2`. What still applies:
-
-- **Generated motion is jittery, and unfiltered metrics measure the jitter.** It carried
-  20–300x more power above 4 Hz than real motion, whose power is 99.9% below 4 Hz. An
-  energy metric on raw finite differences reported that style control had failed when it
-  had not. Low-passing positions at 6 Hz before any differencing fixed the metric, and an
-  8 Hz output filter cut jitter from 180x the real floor to 2.5x without moving the
-  endpoints. All dials here are band-limited for this reason.
-- **Few sampling steps were best.** Endpoint error was lowest at 2–5 Euler steps and
-  rose with more; guidance 1.0 beat every higher setting.
-- **Direct dial conditioning worked.** Five kinematic dials fed straight to the
-  generator were monotonic (Spearman 0.90–1.00), with less leakage between dials than
-  the correlation in real motion. This is the stronger route to prompt control.
-- **Music did not drive beat alignment.** Dropping the audio left the score unchanged
-  (0.815 without, 0.810 with).
 
 ## Setup
 
@@ -492,12 +303,23 @@ Things that cost time to find out:
 |---|---|
 | `make_dataset/` | `download.sh` fetches the datasets and the pretrained language model; `make_dataset.py` builds the training store |
 | `src/` | `model.py` (the generator), `dataset.py` (clips with their skeletons), `train.py` (both training stages), `kinematics.py` (filter, dials, captions), `language.py` (latent-action extraction, the prior, the planner), `generate.py` (prompt to motion), `render.py` (motion to GIF), `tokenizer.py` (the reconstruction-tokenizer baseline), and the job chains |
-| `experiments/` | `keyframes.py` (ways of enforcing keyframes), `transfer.py` (latent actions across skeletons), `music.py` (the three music approaches), `equivariance.py`, `baseline_prior.py`, `prompt_test.sh`, `claim2_compare.py` and `claim2_eval.sbatch` (end-to-end vs tokenizer actions), `listening_study.py` (blind own-vs-swapped-track study kit) |
+| `experiments/` | Studies and evaluation scripts; see [experiments/README.md](experiments/README.md). External baselines (EDGE, Bailando, MDM, T2M-GPT, MotionGPT, tokenizers) are in `experiments/external/` |
+| `paper/` | LaTeX source for the report; see [docs/paper-workflow.md](docs/paper-workflow.md) |
+| `docs/` | Demo animations, the method diagram and the script that draws it, [evaluation tables and figures](docs/evaluation/README.md), and [historical results](docs/history.md) |
 | `weights/` | `generator.pt`, `prior.pt`, and the pretrained `Phi-4-mini-instruct/`. Not in git |
 | `data/` | `raw/` as downloaded, `processed/` as built. Not in git |
-| `docs/` | The demo animations, and the method diagram with the script that draws it (`method_diagram.py`, which draws from the poses in `method_assets.npz`) |
 
 Training outputs go to `runs/`, job logs to `logs/`, generated clips to `results/`.
+
+Evaluation records at the top level. These files are listed with their SHA-256 in
+[the release manifest](docs/evaluation/contributions/RELEASE_MANIFEST.csv), so they stay where they are:
+
+| File | What it is |
+|---|---|
+| [FINAL_EVALUATION_SUMMARY.md](FINAL_EVALUATION_SUMMARY.md) | Status and corrected results of the final evaluation |
+| [EVALUATION_PROVENANCE.md](EVALUATION_PROVENANCE.md) | Hashes, replay evidence and unverified links for each evaluation |
+| [CONTRIBUTION_IMPLEMENTATION_AUDIT.md](CONTRIBUTION_IMPLEMENTATION_AUDIT.md) | Implementation audit of the December contribution studies |
+| [CONTRIBUTION_PROGRESS.md](CONTRIBUTION_PROGRESS.md) | Progress and resumption record for those studies |
 
 ## Cluster notes (Great Lakes)
 
@@ -513,7 +335,7 @@ Training outputs go to `runs/`, job logs to `logs/`, generated clips to `results
   for the language model.
 - There is no PyTorch module; use the environment.
 
-## Remaining Limitations and Future Work
+## Remaining limitations and future work
 
 - **Matched sampler comparison.** The evaluation protocol is prepared, but the matched Stage 1 Gaussian sampler comparison remains pending until a verified Stage 1 EMA checkpoint is available.
 
@@ -541,106 +363,3 @@ has had a proper literature review.
 | A language model writing motion tokens | MotionGPT |
 | Noise optimisation | DNO |
 | Music to dance | FACT, EDGE, Bailando, Beat-It, FlowerDance, all trained on paired music. PhaseDance argues, as our bounce measurement suggests, that musicality is periodicity alignment and not beat coincidence |
-
-## Original Evaluation Plan (Historical)
-
-The following section records the original experimental plan.
-For current completion status and quantitative results, see
-[FINAL_EVALUATION_SUMMARY.md](FINAL_EVALUATION_SUMMARY.md).
-
-### 1. Latent actions to motion
-
-*Do the latent actions carry the motion, on any body, and do keyframes land cleanly?*
-
-| Baseline | What it answers | Status |
-|---|---|---|
-| No actions (the same model with actions dropped) | How much the actions add | Have |
-| Wrong actions (another clip's) | Whether the *right* actions matter | Have (`transfer.py`) |
-| Same body (read and play on one skeleton) | The ceiling for transfer | Have (`transfer.py`) |
-| Naive retargeting: copy joint rotations by name to the other skeleton | The obvious way to move motion between bodies. It keeps far more detail than 24 bits of actions, so it is the honest upper reference | To write, no training |
-| Model trained with Motorica | What "never seen" costs | Have up to step 252,000 (`runs/sf_all`) |
-| Hand-made codes: cluster the five dials into 64 groups and condition on the cluster | Whether *learned* actions beat designed ones | Needs a stage-1 training, about 31 GPU-hours |
-| Keyframes: interpolation, input-only, overwriting, noise optimisation, bridge | Whether the bridge is worth its fine-tune | Have except interpolation (`keyframes.py`, `train.py` validation) |
-| LaFAN1 benchmark, subject 5 (L2P, L2Q, NPSS at 5/15/30/45-frame gaps) | Comparison with published in-betweeners (Harvey et al., Δ-interpolator) | To write, no training |
-
-Metrics: joint error with and without actions; share of actions recovered on re-encoding;
-rank correlation of the five dials between source and output; spread across seeds for
-fixed actions (diversity); acceleration relative to real and foot skate (plausibility);
-for keyframes, landing error and seam and whole-clip roughness.
-
-### 2. Prompt to motion
-
-*Does the motion do what the prompt says?*
-
-| Baseline | What it answers | Status |
-|---|---|---|
-| No prompt (prior with the text dropped) | Chance level for every word | Have the bits; hit rates to run |
-| Small transformer prior | What the pretrained language model adds | Have (`baseline_prior.py`) |
-| Oracle actions: read them from a real clip that has the caption | The most the prompt *could* achieve through these latent actions | To run, no training |
-| Retrieval: the nearest training clip with the same caption, its actions played back | Whether a learned prior beats a lookup | To write, no training |
-| Guidance on and off (`--text-guidance`, `--action-guidance`) | Whether control can be bought at sampling time | Have a first look (`prompt_test.sh`) |
-| With and without the planner, on free-form sentences | What the planner contributes | Have a first look |
-| Dials fed directly to the generator | The alternative to routing manner through latent actions | Needs a fine-tune |
-
-Metrics: for each dial, sweep its four words over several genres and seeds and report the
-hit rate (measured word equals asked word) and the rank correlation between the level
-asked for and the percentile measured; accuracy of the "what" (genre or action) under a
-classifier trained on real windows; bits per action; spread across seeds. Prompts are the
-captions of held-out windows, so each has a real clip to compare against. External
-text-to-motion models are trained on a different vocabulary and are out of scope.
-
-### 3. Does the music affect the motion?
-
-*Does the motion follow the track it was given, and not another one?*
-
-| Condition | What it answers | Status |
-|---|---|---|
-| Real dance on its own track and on another | The ceiling, and how much the measure can show at all | Have |
-| Ordinary noise (no music) | The floor | Have |
-| Sound-shaped noise at 10/20/30%, beat phase only and all features | Dose and response | Have (`music.py noise`) |
-| Wrong track shaping the noise | Whether it is *this* track that the motion follows | Have |
-| Real motion delayed to fit a wrong track | Whether the measure can be gamed. It exposed the optimisation result as an artefact | Have (`music.py steer`) |
-| Trained audio input; noise optimisation | The approaches that did not work | Have (`music.py adapter`, `steer`) |
-| Post-hoc retiming: warp the finished motion so its beats meet the music's | The classical alternative to conditioning | To write, no training |
-| A published music-to-dance model (EDGE) on AIST++ test | Where a trained model sits on the same measures | Optional; needs their code and weights |
-
-Metrics: bounce, foot and whole-body locking to the given track against another, per
-sequence; share of bounce power at the track's tempo; correlation between the music's and
-the motion's self-similarity; the standard beat alignment score with beat density beside it,
-for comparison with the literature only; and the cost in acceleration, bounce size and
-actions kept. Use AIST++ test, FineDance street styles (classical shows no beat-locking in
-the real data) and Motorica. Because every number here can be moved by small phase shifts,
-the final check is to watch clips with their audio; `render.py` makes silent GIFs, so that
-needs an audio mux.
-
-
-## Validated contribution sensitivity studies (December 2026)
-
-These new results are inference-only studies on the released bridge checkpoint,
-with seeds 0/1/2 and pointwise 95% clustered bootstrap intervals (1,000 draws,
-seed 2026). They do not replace historical benchmarks or establish matched-training
-architectural superiority. The LaTeX scientific claims remain unchanged pending
-independent review. Full results: [Contribution evidence](CONTRIBUTION_EVIDENCE.md),
-[compact tables](docs/evaluation/contributions/README.md),
-[figure index](docs/evaluation/contributions/FIGURE_INDEX.md).
-
-| Study | Population / paired unit | Main validated result | Qualification |
-| --- | --- | --- | --- |
-| A: noise width | 107,136 metric rows; 13 LaFAN1 sequences; gaps 5/15/30/45 | Hand ramp minus stored curve L2P: -0.00654 [-0.01198, -0.00141] at gap 5; stored curve has lower L2P at longer tested gaps | Fixed-checkpoint initialization sensitivity; stored fit provenance unverified; no universal winner |
-| B: prompt seams | 32 authored prompts, 3 seeds, 3 methods; 288 summaries | Rotation crossfade minus bridge seam acceleration: +2.61259 [2.24447, 3.02356] cm/frame² | Bone-preserving SLERP/root LERP, four-frame overlap, equal 284-frame duration; one specified crossfade baseline |
-| B: target adherence | Same paired prompts, five stage targets and five dials | Bridge hit rate 27.875% [25.582%, 30.458%] | Limited absolute control; per-dataset calibration differs from historical prompt tables |
-| C: temporal sensitivity | 68 AIST++ windows; matched subset 16 sequences / 8 tracks | Coupled 15-frame normalized articulation residual 0.69520 [0.57995, 0.81500]; position-aligned control 0.000661 [0.000639, 0.000683] | Residuals use nonwrapped support; association with synchronization unavailable after boundary exclusions (2 sequences, 1 track); no causal claim |
-
-![Fixed-checkpoint noise sensitivity](docs/evaluation/figures/contribution_noise_width_fidelity.png)
-![Bone-preserving multi-window comparison](docs/evaluation/figures/contribution_prompt_seams.png)
-
-The nominal 12 bits/s action payload excludes skeleton, weights and other side
-information. Training includes position, velocity and skating losses with weights
-5, 10 and 2 in addition to flow matching; the supported architectural distinction
-is the absence of a separate autoencoder reconstruction decoder and FSQ commitment
-loss. Transfer preserves selected descriptors, not proven skeleton independence.
-Code-cache entropy is descriptive because builder-checkpoint provenance remains
-unverified. Motorica was excluded from gradient training but included in some
-preprocessing statistics. AIST++ music specificity remains inconclusive and
-beat-shaped noise increases acceleration. Existing negative spectral/retrieval
-findings, external protocol caveats and missing Stage 1 EMA remain unchanged.

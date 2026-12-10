@@ -1,9 +1,11 @@
 """Audit tokenizer row keys and reproduce the AIST++ comparison tables."""
 import argparse
 from pathlib import Path
+import sys
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # experiments/: shared eval modules
 from eval_summary import DIALS, bootstrap, grouped_function, grouped_mean, paired_means, result, rho
 from ext_prompt import read
 from ext_publish_tables import write_release_rows

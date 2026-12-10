@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # experiments/: shared eval modules
 from ext_edge import read_plan, score
 
 ARMS = {"bailando_own": "track", "bailando_wrong": "donor_track"}

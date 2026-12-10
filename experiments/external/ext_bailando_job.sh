@@ -11,7 +11,7 @@ set -euo pipefail
 base="$HOME/rhythmflow-542final"
 source="$HOME/baselines/bailando"
 py="$HOME/.venvs/rhythmflow-bailando/bin/python"
-adapter="$RF_CHECKOUT/experiments/ext_bailando.py"
+adapter="$RF_CHECKOUT/experiments/external/ext_bailando.py"
 plan="$base/eval/targeted-4826a6f.B2PJd4/music_plan/beat_plan.csv"
 data="$base/data/processed/unified"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLCONFIGDIR="$BAILANDO_OUT/mpl"

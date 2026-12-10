@@ -8,6 +8,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # experiments/: shared eval modules
 from ext_prompt import NAMES, PARENTS, dials_for, read
 from eval_common import Clips, Store, decode, dial_fields, position_metrics, write_rows
 from eval_summary import grouped_function, result, rho, summarize

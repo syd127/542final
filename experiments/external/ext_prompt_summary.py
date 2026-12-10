@@ -2,7 +2,9 @@
 import argparse
 from collections import Counter
 from pathlib import Path
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # experiments/: shared eval modules
 from eval_common import write_rows
 from eval_summary import DIALS
 from eval_targeted_audit import average, index
