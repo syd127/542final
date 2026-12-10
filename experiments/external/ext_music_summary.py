@@ -1,9 +1,11 @@
 """Audit paired AIST++ beat and roughness effects from completed external runs."""
 import argparse
 from pathlib import Path
+import sys
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # experiments/: shared eval modules
 from eval_common import write_rows
 from eval_targeted_audit import average, index, number
 from ext_edge import read_plan

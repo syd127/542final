@@ -21,7 +21,7 @@ case "$model" in
   *) exit 2 ;;
 esac
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-"$HOME/.venvs/rhythmflow-542final/bin/python" -B "$RF_CHECKOUT/experiments/ext_tokenizers.py" \
+"$HOME/.venvs/rhythmflow-542final/bin/python" -B "$RF_CHECKOUT/experiments/external/ext_tokenizers.py" \
   --model "$model" --data "$base/data/processed/unified" --archive "$base/eval/67022732/motion/motion.csv" \
   --upstream "$external/repo" --preprocessing "$HOME/baselines/mdm/repo" \
   --template "$HOME/baselines/motiongpt/humanml-reference.npy" \

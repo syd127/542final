@@ -44,4 +44,4 @@ The audio contracts differ: EDGE uses the native Jukebox frontend and 5-second o
 
 ## Reproduction
 
-Run the paired prompt and music audits on the saved inference CSVs, pass their outputs to `experiments/ext_publish_tables.py`, then run `experiments/ext_baseline_figures.py` against the resulting aggregate tables. Existing tokenizer and LaFAN1 comparison tables are [here](external_tokenizers.csv) and [here](external_lafan1.csv), respectively.
+Run the paired prompt and music audits on the saved inference CSVs, pass their outputs to `experiments/external/ext_publish_tables.py`, then run `experiments/external/ext_baseline_figures.py` against the resulting aggregate tables. Existing tokenizer and LaFAN1 comparison tables are [here](external_tokenizers.csv) and [here](external_lafan1.csv), respectively.

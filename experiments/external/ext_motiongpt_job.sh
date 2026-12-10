@@ -15,12 +15,12 @@ py="$HOME/.venvs/rhythmflow-motiongpt/bin/python"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MPLCONFIGDIR="$MOTIONGPT_OUT/mpl"
 mkdir -p "$MOTIONGPT_OUT"
 if test ! -f "$MOTIONGPT_OUT/plan.csv"; then
-  "$py" -B "$RF_CHECKOUT/experiments/ext_prompt.py" plan \
+  "$py" -B "$RF_CHECKOUT/experiments/external/ext_prompt.py" plan \
     --source "$base/eval/67022732/prompt/prompt.csv" --out "$MOTIONGPT_OUT/plan.csv"
 fi
-"$py" -B "$RF_CHECKOUT/experiments/ext_motiongpt.py" --upstream "$mg/repo" \
+"$py" -B "$RF_CHECKOUT/experiments/external/ext_motiongpt.py" --upstream "$mg/repo" \
   --checkpoint "$mg/official-checkpoint" --text-model "$mg/flan-t5-base" \
   --normalization "$mg/normalization" --mdm-source "$HOME/baselines/mdm/repo" \
   --plan "$MOTIONGPT_OUT/plan.csv" --out "$MOTIONGPT_OUT/motion"
-"$py" -B "$RF_CHECKOUT/experiments/ext_prompt.py" score --model motiongpt --plan "$MOTIONGPT_OUT/plan.csv" \
+"$py" -B "$RF_CHECKOUT/experiments/external/ext_prompt.py" score --model motiongpt --plan "$MOTIONGPT_OUT/plan.csv" \
   --motion "$MOTIONGPT_OUT/motion" --data "$base/data/processed/unified" --prior "$RF_PRIOR" --out "$MOTIONGPT_OUT/results"

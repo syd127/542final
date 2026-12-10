@@ -15,11 +15,11 @@ py="$HOME/.venvs/rhythmflow-t2m-gpt/bin/python"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MPLCONFIGDIR="$T2M_OUT/mpl"
 mkdir -p "$T2M_OUT"
 if test ! -f "$T2M_OUT/plan.csv"; then
-  "$py" -B "$RF_CHECKOUT/experiments/ext_prompt.py" plan \
+  "$py" -B "$RF_CHECKOUT/experiments/external/ext_prompt.py" plan \
     --source "$base/eval/67022732/prompt/prompt.csv" --out "$T2M_OUT/plan.csv"
 fi
-"$py" -B "$RF_CHECKOUT/experiments/ext_t2m_gpt.py" --upstream "$t2m/repo" \
+"$py" -B "$RF_CHECKOUT/experiments/external/ext_t2m_gpt.py" --upstream "$t2m/repo" \
   --pretrained "$t2m/pretrained" --normalization "$t2m/normalization" --clip-cache "$t2m/clip" \
   --plan "$T2M_OUT/plan.csv" --out "$T2M_OUT/motion"
-"$py" -B "$RF_CHECKOUT/experiments/ext_prompt.py" score --model t2m_gpt --plan "$T2M_OUT/plan.csv" \
+"$py" -B "$RF_CHECKOUT/experiments/external/ext_prompt.py" score --model t2m_gpt --plan "$T2M_OUT/plan.csv" \
   --motion "$T2M_OUT/motion" --data "$base/data/processed/unified" --prior "$RF_PRIOR" --out "$T2M_OUT/results"

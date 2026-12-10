@@ -12,9 +12,10 @@ set -euo pipefail
 : "${EDGE_HOME:?Set EDGE_HOME to the staged EDGE directory}"
 py="$HOME/.venvs/rhythmflow-edge/bin/python"
 plan="$RF_BASE/eval/targeted-4826a6f.B2PJd4/music_plan/beat_plan.csv"
-adapter="$RF_CHECKOUT/experiments/ext_edge.py"
+adapter="$RF_CHECKOUT/experiments/external/ext_edge.py"
 export CUDA_DEVICE_ORDER=PCI_BUS_ID OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-export PYTHONPATH="$EDGE_HOME/pytorch3d-official:$EDGE_HOME/jukemirlib:$EDGE_HOME/jukebox"
+# experiments/ holds the shared eval modules; ext_edge.py is hash-pinned in the EDGE audit, so it stays unedited.
+export PYTHONPATH="$EDGE_HOME/pytorch3d-official:$EDGE_HOME/jukemirlib:$EDGE_HOME/jukebox:$RF_CHECKOUT/experiments"
 export MPLCONFIGDIR="$EDGE_OUT/mpl" WANDB_MODE=disabled
 export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1
 mkdir -p "$EDGE_OUT"

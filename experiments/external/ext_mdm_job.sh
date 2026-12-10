@@ -16,11 +16,11 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MPLCONFIGDIR="$MDM_OUT/mpl"
 export XDG_CACHE_HOME="$mdm/cache"
 mkdir -p "$MDM_OUT"
 if test ! -f "$MDM_OUT/plan.csv"; then
-  "$py" -B "$RF_CHECKOUT/experiments/ext_prompt.py" plan \
+  "$py" -B "$RF_CHECKOUT/experiments/external/ext_prompt.py" plan \
     --source "$base/eval/67022732/prompt/prompt.csv" --out "$MDM_OUT/plan.csv"
 fi
-"$py" -B "$RF_CHECKOUT/experiments/ext_mdm.py" \
+"$py" -B "$RF_CHECKOUT/experiments/external/ext_mdm.py" \
   --upstream "$mdm/repo" --checkpoint "$mdm/checkpoints/humanml_enc_512_50steps/model000750000.pt" \
   --plan "$MDM_OUT/plan.csv" --out "$MDM_OUT/motion"
-"$py" -B "$RF_CHECKOUT/experiments/ext_prompt.py" score --model mdm --plan "$MDM_OUT/plan.csv" \
+"$py" -B "$RF_CHECKOUT/experiments/external/ext_prompt.py" score --model mdm --plan "$MDM_OUT/plan.csv" \
   --motion "$MDM_OUT/motion" --data "$base/data/processed/unified" --prior "$RF_PRIOR" --out "$MDM_OUT/results"
