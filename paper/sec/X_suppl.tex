@@ -101,6 +101,9 @@ The full diagnostic draws on 20 AIST++ sequences and 68 source windows. In the c
 
 Acceleration and beat locking are scored on the continuous unwrapped suffix. A sensitivity analysis scores both continuous segments separately. No filter, beat context, or temporal difference spans the circular seam. Beat locking requires at least six valid beats. Under both scoring supports, two sequences from one track retain enough events for the proposed association, so the association and its interval are unavailable.
 
+\paragraph{D: End-to-end actions versus a reconstruction tokenizer.}
+Both arms train from scratch for 25{,}000 steps with one seed, the same data weights, loss weights and held-out sets (Motorica excluded from gradient training). The tokenizer arm uses the generator's action encoder unchanged (same width, joint pooling and FSQ levels) with a skeleton-conditioned transformer decoder that receives only the codes and the skeleton. It was trained for 17{,}627 steps with feature, position and velocity losses (held-out reconstruction 16--19\,cm on the dance sets and 34\,cm on LaFAN1), then frozen while the generator trained on its codes. Both arms are scored on identical test windows, donors and transfer targets; differences are paired and resample source sequences. Per-dial transfer values and the wrong- and null-action rows are in \texttt{docs/evaluation/claim2\_tokenizer.md}.
+
 \paragraph{Code-cache audit.}
 The historical cache's builder checkpoint is unverified. Test-split marginal symbol entropy ranges from 5.143 to 5.575 bits/code across datasets. These values describe individual symbols in overlapping cached windows and give neither a sequence entropy rate nor an achieved compression rate. Eight of the 27 distinct sequence pairs in the within-Motorica transfer cell share packed offset geometry.
 

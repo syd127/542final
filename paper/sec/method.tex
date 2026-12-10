@@ -1,33 +1,97 @@
 \section{Method}
 \label{sec:method}
 
-RhythmFlow treats a short window of human motion as a sequence of per-joint, per-frame tokens and generates it with a conditional flow-matching transformer. Figure~\ref{fig:method} summarizes the three stages of the system: a motion encoder with finite scalar quantization (FSQ) discretizes motion into latent actions; a flow-matching decoder regenerates motion from these actions while a keyframe bridge folds fixed endpoints into the sampling noise; and a frozen language-model planner rewrites instructions and a LoRA-adapted prior predicts latent actions, with music further reshaping the sampling noise according to the beat.
+RhythmFlow generates two-second windows (60 frames at 30\,fps) of motion on a given skeleton and chains them into longer clips. Figure~\ref{fig:method} shows the pipeline. We first describe the generator and its latent actions (Sec.~\ref{sec:gen}), then the keyframe bridge (Sec.~\ref{sec:bridge}), the language interface (Sec.~\ref{sec:lang}) and beat-structured noise (Sec.~\ref{sec:beat}).
 
-\subsection{Flow-Matching Generator}
-The generator is a transformer that operates on one token per joint per frame over 2-second, 60-frame clips (up to 24 joints), trained with the conditional flow-matching objective of~\cite{lipman2023fm}. Each transformer block attends first across the joints within a frame and then along time across frames, so the same architecture can be reused for skeletons with different numbers and arrangements of joints. Following AnyTop~\cite{gat2025anytop}, the skeleton itself is supplied as input rather than hard-coded into the architecture: each joint token is associated with a rest-pose offset, a joint name drawn from a vocabulary shared across datasets, and an attention bias derived from the skeleton's kinematic graph. This permits a shared set of weights across heterogeneous skeletons without a per-skeleton retargeting step in generation. The evaluated checkpoint is configured to exclude Motorica from gradient training, although some preprocessing statistics include Motorica.
+\subsection{Skeleton-Conditioned Generator and Latent Actions}
+\label{sec:gen}
+\paragraph{Representation.}
+A window is a tensor $x\in\mathbb R^{T\times J\times 9}$ with one token per frame and joint: a 6D local rotation for every joint and, on the root token only, the root translation. Windows are canonicalized to start at the origin facing $+z$. Skeletons have up to $J=24$ joints and are padded with a joint mask.
 
-\subsection{Latent Actions via FSQ}
-A lightweight encoder pools per-joint features within each frame and emits one discrete action per 15-frame chunk. Finite scalar quantization~\cite{mentzer2024fsq} with levels $(4,4,4)$ gives 64 possible symbols. Four six-bit symbols in an independent two-second window give a nominal payload of $(4\log_2 64)/2=12$ bits/s. This counts action indices only and excludes the skeleton, model weights, and any other side information. A code sequence can condition the generator on a different target skeleton, which lets us test which descriptors transfer.
+\paragraph{Generator.}
+A transformer with eight blocks (25\,M parameters) predicts a velocity $v_\theta(x_t,t,\mathcal S,c)$ for skeleton $\mathcal S$ and actions $c$. Following AnyTop~\cite{gat2025anytop}, each block first attends across the joints of a frame, with an attention bias learned per graph distance and joint relation, then along time for each joint. The skeleton enters as rest offsets, joint names from a vocabulary shared by all datasets, and the graph bias, so one set of weights serves every body. A learned embedding marks each absolute frame index; Sec.~\ref{sec:beat} returns to this choice.
 
-The encoder and generator are learned jointly. The released bridge checkpoint uses
+\paragraph{Latent actions.}
+An action encoder $E$ reads the clean window on its own skeleton, averages its token features over the real joints, then over each 15-frame chunk, and quantizes the result with finite scalar quantization~\cite{mentzer2024fsq} at levels $(4,4,4)$. A window therefore yields four symbols out of 64, a nominal $4\cdot\log_2 64/2=12$ bits/s that counts symbol indices only. Because the encoder pools over joints, a symbol has the same form whatever the skeleton, so actions read on one body can condition generation on another. The actions are added to the conditioning of every generator block, and are replaced by a learned null action for 15\% of training windows so that the generator also runs without them.
+
+\paragraph{End-to-end training.}
+The encoder has no decoder of its own. It is trained jointly with the generator, and the only signal shaping the codes is the generator's loss,
 \begin{equation}
-\mathcal L=\mathcal L_{\rm FM}+5\mathcal L_{\rm pos}
-      +10\mathcal L_{\rm vel}+2\mathcal L_{\rm skate}.
+\mathcal L=\mathcal L_{\rm FM}+5\,\mathcal L_{\rm pos}+10\,\mathcal L_{\rm vel}+2\,\mathcal L_{\rm skate},
+\label{eq:loss}
 \end{equation}
-The auxiliary losses are evaluated on joints decoded from the predicted endpoint by forward kinematics. They compare positions and frame-to-frame velocities to the reference and penalize foot motion under ground-truth contact. The flow generator serves as the decoder, with no separate autoencoder reconstruction decoder or FSQ commitment loss.
+where $\mathcal L_{\rm FM}$ is the flow-matching loss and the auxiliary terms compare joint positions and velocities, obtained by forward kinematics on the window's own skeleton from the one-step estimate $\hat x_1=x_t+(1-t)v$, and penalize foot motion under ground-truth contact. A code is useful only insofar as it lowers this loss. Section~\ref{sec:exp_actions} shows the consequence: the codes specialize to what the noisy input cannot reveal cheaply, and we compare against a conventional reconstruction tokenizer.
 
 \subsection{Keyframe Bridge}
-For frame $i$, let $\mu_i$ be the linear interpolation in the model's motion features between the nearest supplied observations on either side. With only one side available, $\mu_i$ holds the nearest supplied observation, and with none it is zero. The sampler starts at $x_i(0)=\mu_i+w_i\epsilon_i$, with standard Gaussian noise $\epsilon_i$. Away from observations the bridge combines one contribution from each available side:
+\label{sec:bridge}
+\paragraph{Base distribution.}
+Let $K$ be the set of supplied frames. For frame $i$, let $\mu_i$ be the linear interpolation, in the model's features, between the nearest supplied frames before and after it; with only one side available $\mu_i$ holds that frame, and with none $\mu_i=0$. We start sampling from
 \begin{equation}
- w_i=\left(1+\sum_{d\in D_i}\max\{s(d)^{-2}-1,0\}\right)^{-1/2},
- \label{eq:bridge_width}
+x_i(0)=\mu_i+w_i\,\epsilon_i,\qquad \epsilon_i\sim\mathcal N(0,I),
 \end{equation}
-where $D_i$ contains the nearest observed-frame distance on each available side, and $s$ is the checkpoint's stored width curve, clipped to its tabulated support and floored at $10^{-4}$. The original curve fit and its builder split could not be verified.
+interpolate $x_i(t)=(1-t)\,x_i(0)+t\,x_i^1$ toward the data, and model the velocity as $w_i\,v_\theta$. For $i\in K$ we set $w_i=0$ and $\mu_i=x_i^1$. The initial value is then the supplied pose, and every Euler update $x_i\leftarrow x_i+\Delta t\,w_i v_\theta$ leaves it unchanged. Supplied poses are therefore exact for any number of steps, by construction rather than by guidance or replacement. Training regresses $w_i v_\theta$ onto $x^1_i-x_i(0)$, and divides each frame's error by $\max(w_i,0.15)$ so that frames next to a keyframe, where a discontinuity would be visible, are not ignored because both prediction and target are small there.
 
-At supplied frames, $w_i=0$ and $\mu_i$ equals the observed pose. Each Euler update multiplies the predicted velocity by the same $w_i$, so the constrained features remain exactly at the supplied value through all five steps. For longer sequences, each new window takes the final four frames of the previous one as a fixed prefix and appends the other 56 frames.
+With a binary $w\in\{0,1\}$ and $\mu=0$ away from keyframes this is the data-dependent coupling of Albergo et al.~\cite{albergo2024couplings}. With no keyframes, $w\equiv1$ and $\mu\equiv0$, which is ordinary flow matching. This lets us train the bridge as a short fine-tune of the unconditional generator.
 
-\subsection{Captions and the Language-Model Prior}
-To provide a common caption vocabulary across the datasets, each 2-second window is paired at training time with a synthetic caption built from its dataset label (dance genre, walking style, or action category) together with five kinematic descriptors (``dials''), expressed as graded words, e.g.\ \emph{popping dance, fast, low to the ground, limbs stretched wide}. A frozen Phi-4-mini~\cite{abouelenin2025phi4mini} language model, adapted with low-rank (LoRA) adapters and a small discrete action head, is fine-tuned to write the four latent-action codes for a window directly from its caption. This re-uses the latent-action vocabulary from Section~\ref{sec:method} as the interface between language and motion, in the spirit of latent-action pretraining in Genie~\cite{bruce2024genie} and LAPA~\cite{ye2024lapa}, but keeps the flow-matching decoder itself frozen with respect to language.
+\paragraph{Width from measured pose drift.}
+One frame after a known pose, the next pose is nearly determined; sixty frames later it is not. We measure this directly. On training motion, let $\sigma(d)$ be the root-mean-square change of the normalized pose features $d$ frames after a frame. A real pose has drifted $0.13$ standard deviations one frame later, $0.48$ five frames later and $0.88$ after 59 frames. We use $s(d)=\min\{\sigma(d)/\sigma(59),1\}$, stored with the checkpoint; the split on which it was originally fit could not be verified (Supp.~\ref{sec:contrib_protocols}). With one keyframe at distance $d$ we use $w=s(d)$. Between two keyframes, we treat the unit-variance base and each keyframe as independent Gaussian evidence and add their precisions:
+\begin{equation}
+w_i=\Big(1+\sum_{d\in D_i}\big(s(d)^{-2}-1\big)\Big)^{-1/2},
+\label{eq:bridge_width}
+\end{equation}
+where $D_i$ holds the distances to the nearest supplied frame on each available side. With one side this reduces to $s(d)$, and the noise is narrowest in short gaps and next to keyframes, where motion is most determined.
 
-\subsection{Planner and Music-Conditioned Sampling}
-A second, frozen copy of Phi-4-mini rewrites a free-form instruction into one caption per two-second window using the prior's training vocabulary. The prior maps each caption to four actions. For music-conditioned generation, we reshape the sampling noise using the audio beat phase, in a manner related to the beat-timing conditioning of Beat-It~\cite{huang2024beatit}. The matched-track experiments hold source actions fixed while changing the noise condition, so they measure timing control under fixed actions.
+\paragraph{Chaining windows.}
+A long clip is generated window by window. The last four frames of one window are supplied as keyframes for the first four of the next. Because these frames are exact and carry velocity as well as pose, consecutive windows join without blending, and the window that follows may still change what the motion does. The same mechanism handles in-betweening (supplied frames at both ends), continuation (start only) and reaching a goal pose (end only), which are all sampled during fine-tuning.
+
+\subsection{Language Interface}
+\label{sec:lang}
+\paragraph{Pseudo-captions from kinematics.}
+None of our datasets has text. For each training window we therefore write a caption from what is known: the dataset's label (dance genre, walking style or action) and five measured descriptors (the \emph{dials}): \emph{energy} (body-relative joint speed), \emph{travel} (horizontal root speed), \emph{level} (pelvis height over leg length), \emph{reach} (distance of wrists and ankles from the pelvis) and \emph{upper/lower} (share of kinetic energy in the upper body). Positions are low-passed at 6\,Hz before differencing, and lengths are divided by the body's own size, so a value means the same on every skeleton. Each dial's training percentile becomes a graded phrase, and middle values are omitted, as in \emph{popping dance, fast, low to the ground, limbs stretched wide}.
+
+\paragraph{Prior and planner.}
+A frozen Phi-4-mini~\cite{abouelenin2025phi4mini} with low-rank adapters on its attention projections, a 65-row action embedding and a 64-way action head is fine-tuned to write a window's four actions given its caption and, optionally, the previous window's actions and music features. Each input is dropped at random during training (text 15\%, music 30\%, previous actions 50\%), so any subset works at test time and text can be amplified by classifier-free guidance. A second, frozen copy of the model rewrites a free-form instruction into one caption per window, and each line it writes is snapped to the nearest phrase the prior was trained on. Language reaches the generator only through the 64-symbol actions, which matters for the results in Sec.~\ref{sec:exp_text}.
+
+\subsection{Beat-Structured Noise}
+\label{sec:beat}
+\paragraph{Construction.}
+Let $\phi_t\in[0,2\pi)$ be the music's beat phase at frame $t$, rising linearly from one beat to the next. For each token channel $c$ (a joint and feature pair), we draw $a_c,b_c\sim\mathcal N(0,1)$ once and keep them fixed, and form
+\begin{equation}
+g_{t,c}=\operatorname{std}_t\!\big(a_c\sin\phi_t+b_c\cos\phi_t\big)\approx\sqrt2\,\sin(\phi_t+\theta_c),
+\label{eq:beatg}
+\end{equation}
+where $\operatorname{std}_t$ standardizes each channel over time and $\theta_c=\operatorname{atan2}(b_c,a_c)$. Since $a\sin\phi+b\cos\phi=r\sin(\phi+\theta)$, standardization removes the amplitude, and the random projection only assigns each channel a fixed phase offset relative to the beat. The starting noise mixes this with Gaussian noise,
+\begin{equation}
+\tilde\epsilon=\sqrt{1-\alpha^2}\,\epsilon+\alpha\,g,\qquad x(0)=\mu+w\odot\tilde\epsilon,
+\label{eq:beatnoise}
+\end{equation}
+so near keyframes and window joins, where $w\to0$, the beat has no influence. No component is trained.
+
+\paragraph{The noise distribution.}
+Every entry of $\tilde\epsilon$ keeps unit variance, $(1-\alpha^2)+\alpha^2=1$, so a single token looks like training noise. What changes is the correlation across frames. Averaged over the phase offsets $\theta_c$, one channel has
+\begin{equation}
+\operatorname{Cov}(\tilde\epsilon_t,\tilde\epsilon_s)=(1-\alpha^2)\,\delta_{ts}+\alpha^2\cos(\phi_t-\phi_s).
+\label{eq:beatcov}
+\end{equation}
+The base distribution thus changes from white noise to white noise plus a periodic component that follows the beat and holds a fraction $\alpha^2$ of the noise power: 4\% at $\alpha=0.2$ and 9\% at $\alpha=0.3$.
+
+\paragraph{Why the motion should follow the beat.}
+Sampling defines a deterministic map $\Phi$ from starting noise to motion, five Euler steps of $x\leftarrow x+\tfrac15v_\theta(x,t)$. Writing $\tilde\epsilon=\epsilon+\delta$ with $\delta\approx\alpha g$ for small $\alpha$,
+\begin{equation}
+\Phi(\tilde\epsilon)\approx\Phi(\epsilon)+\alpha\,J_\Phi(\epsilon)\,g .
+\label{eq:beatlin}
+\end{equation}
+Let $S_d$ shift a window by $d$ frames. If the sampler commutes with shifts, $\Phi(S_dx)=S_d\Phi(x)$, then so does its Jacobian, which makes $J_\Phi$ a linear time-invariant filter along time. A sinusoid passes through such a filter at its own frequency, with gain $|H(\omega)|$ and phase shift $\angle H(\omega)$:
+\begin{equation}
+J_\Phi\big[\sin(\omega_b t+\theta_c)\big]=|H(\omega_b)|\,\sin\big(\omega_b t+\theta_c+\angle H(\omega_b)\big),
+\label{eq:beatlti}
+\end{equation}
+where $\omega_b$ is the beat frequency. The motion then gains a component at the beat frequency, locked to the music's phase, with strength $\alpha|H(\omega_b)|$. At $\alpha=1$ the argument holds without linearization: the noise repeats with the beat period $p$, $S_p\tilde\epsilon=\tilde\epsilon$, so $\Phi(\tilde\epsilon)=\Phi(S_p\tilde\epsilon)=S_p\Phi(\tilde\epsilon)$ and the motion repeats with the beat exactly.
+
+\paragraph{Why it only partly works, and what it costs.}
+Our generator has a learned embedding for each absolute frame index, so it does not commute with shifts. $J_\Phi$ is then a time-varying filter, which moves energy from the beat frequency into other frequencies and weakens the locking that Eq.~\eqref{eq:beatlti} predicts; Sec.~\ref{sec:exp_music} measures how far the sampler is from equivariance. The mixing also costs smoothness. Let $\Delta=\alpha J_\Phi g$ be the beat-driven part of the motion in Eq.~\eqref{eq:beatlin}. If its acceleration $\ddot\Delta$ is uncorrelated with the motion's own acceleration $a$, the mean acceleration magnitude grows only at second order,
+\begin{equation}
+\mathbb E\,|a+\ddot\Delta|\approx|a|+\frac{\mathbb E\,|\ddot\Delta|^2}{2|a|}\ \propto\ \alpha^2 ,
+\label{eq:beatrough}
+\end{equation}
+and the network, trained only on white noise, does not fully turn the correlated part into natural motion in five steps. We therefore expect locking to grow with $\alpha$ and roughness to grow roughly with $\alpha^2$.

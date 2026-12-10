@@ -1,56 +1,23 @@
 \section{Experiments}
 \label{sec:experiments}
 
-\subsection{Experimental Setup}
-We evaluate pretrained checkpoints of RhythmFlow with no additional fine-tuning. Our evaluation suite spans five datasets --- AIST++, FineDance, Motorica, LaFAN1, and 100STYLE --- with a total of 139 test sequences and 278 motion and keyframe windows, plus a separate 2{,}232-window LaFAN1 Subject 5 benchmark used only for in-betweening, a 386-pair cross-skeleton transfer suite across eight dataset pairs, and a 218-window music evaluation across AIST++, FineDance, and Motorica. All motion and caption windows are 60-frame, 2-second clips at 30 fps. We report mean per-joint position error (MPJPE), latent-code recovery, seed diversity, contact-masked foot skating, and a normalized articulation power-spectrum distance for reconstruction; landing error, seam acceleration, and the standard LaFAN1 L2P/L2Q/NPSS metrics for in-betweening; Spearman rank correlation across five kinematic descriptors for cross-skeleton transfer; requested-attribute hit rate for text-to-motion; and beat-lock specificity together with motion roughness for music conditioning. The five test sequence counts are 20, 19, 14, 13, and 73, respectively. We use 139 caption windows, three noise seeds (0--2) where applicable, and five Euler function evaluations for the primary RhythmFlow sampler. The generator EMA records Stage 1 step 254{,}000 and bridge step 100{,}000; the LoRA prior records step 10{,}000. Both checkpoint configurations exclude Motorica from gradient training, but packed normalization and dial quantiles include it and the validation selector can include it. We therefore do not claim strict unseen-dataset generalization. Unless noted otherwise, intervals are pointwise 95\% percentile bootstrap confidence intervals (CIs) from 1{,}000 draws with seed 2026, resampling source sequences; AIST++ music uses own-track clusters. Repeated donors/targets may induce dependence across clusters. We do not adjust intervals for multiple comparisons. External inference uses released checkpoints and our metrics, not identical training or conditioning. The full evaluation tables, provenance and reproduction scripts are available at \url{https://github.com/syd127/542final/tree/11e0e8bc116cf971e6b9c2573317d63ebc71017d/docs/evaluation}.
+\subsection{Setup}
+\paragraph{Data and checkpoints.}
+We train on five motion datasets, each on its own skeleton: AIST++ (24 joints), FineDance (22), Motorica (21), LaFAN1 (22) and 100STYLE (23), 45 hours in total. Training draws windows with fixed weights that favor dance over the larger walking set. Motorica is excluded from gradient training, but its data entered some preprocessing statistics, so we do not claim it as a strictly unseen dataset. Unless stated otherwise we evaluate one generator (Stage~1 step 254{,}000 followed by 100{,}000 bridge steps, exponential moving average weights) and one prior (10{,}000 steps), with five Euler steps and seeds 0--2.
 
-\subsection{Motion Reconstruction}
-Table~\ref{tab:reconstruction} compares MPJPE when the generator is driven by the latent actions that actually correspond to a clip (\emph{correct}) against actions borrowed from an unrelated clip (\emph{wrong}) or omitted entirely (\emph{none}). Correct actions reduce joint error relative to both alternatives on every dataset, with the largest gap on LaFAN1 and 100STYLE, supporting the interpretation that latent actions carry motion-specific information. Wrong-minus-correct paired MPJPE differences range from 15.16 to 90.56\,cm across datasets, with all five pointwise intervals excluding zero (Table~\ref{tab:motionci}). Wrong donors are drawn using three fixed assignment seeds (101, 202, 303).
+\paragraph{Metrics and statistics.}
+We report mean per-joint position error (MPJPE); the LaFAN1 L2P, L2Q and NPSS metrics; seam acceleration and jerk, measured on the frames around a keyframe or window join; diversity between seeds; Spearman correlation of the five dials between a source and a generated clip; the hit rate of requested dial words; and, for music, the bounce-lock crossover between the matched and a swapped track together with joint acceleration. Unless noted, brackets are pointwise 95\% bootstrap intervals over source sequences (1{,}000 draws, seed 2026), paired where conditions share inputs, without correction for multiple comparisons. External models are run from released checkpoints and scored with our metrics; their training data and conditioning differ from ours. All tables, scripts and provenance records are in the project repository.\footnote{\url{https://github.com/syd127/542final}}
 
-\begin{table}[t]
-\centering
-\caption{Reconstruction MPJPE (cm) under correct, wrong, and no latent actions (corrected run).}
-\label{tab:reconstruction}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{lccc}
-\toprule
-Dataset & Correct & Wrong & No action \\
-\midrule
-AIST++    & 19.80 & 43.04 & 34.02 \\
-FineDance & 18.15 & 33.31 & 28.49 \\
-Motorica  & 20.30 & 37.59 & 32.58 \\
-LaFAN1    & 27.16 & 117.72 & 97.98 \\
-100STYLE  & 15.62 & 92.14 & 70.97 \\
-\bottomrule
-\end{tabular}%
-}
-\end{table}
-
-\subsection{External Tokenizer Comparison}
-On the same 40 AIST++ windows from 20 sequences, we compare RhythmFlow with released Bailando~\cite{siyao2022bailando}, MotionGPT~\cite{jiang2023motiongpt}, and T2M-GPT~\cite{zhang2023t2mgpt} tokenizers (Table~\ref{tab:tokenizers}). RhythmFlow uses three archived noise draws per window; external tokenizers produce one reconstruction per window. Bailando attains lower point-estimate MPJPE with 11.25 times the nominal action bitrate and ground-truth first-frame root initialization. HumanML3D tokenizers use canonical 22-joint representations rather than the packed AIST++ 24-joint space, so cross-space errors are not strictly comparable. Within the shared HumanML3D space and bitrate, MotionGPT minus T2M-GPT MPJPE is $-1.86$ cm [$-3.63$, $-0.24$]. Nominal bits/s counts code indices only, not skeletons, root initialization, or other side information; this is not a full compression benchmark.
-\begin{table}[t]
-\centering
-\caption{AIST++ tokenizer reconstruction. Brackets are 95\% CIs. Joint spaces differ; nominal bitrate is not full-stream compression.}
-\label{tab:tokenizers}
-\resizebox{\linewidth}{!}{\begin{tabular}{lccr}
-\toprule Method & Joints & bits/s & MPJPE (cm)\\
-\midrule
-RhythmFlow & 24 & 12 & 19.80 [17.41, 22.56]\\
-Bailando VQ-VAE & 24 & 135 & 15.70 [11.99, 19.95]\\
-MotionGPT & 22 & 45 & 20.72 [16.11, 25.66]\\
-T2M-GPT & 22 & 45 & 22.58 [17.03, 28.13]\\
-\bottomrule
-\end{tabular}}
-\end{table}
-
-\subsection{Motion In-betweening}
-We compare the keyframe bridge against SLERP and zero-velocity interpolation on the LaFAN1 Subject 5 benchmark at four gap lengths (Table~\ref{tab:inbetween}). The bridge improves L2P and L2Q over both baselines at every gap; at the shortest, 5-frame gap its NPSS is comparable to SLERP, with overlapping confidence intervals. On our own 278-window keyframe test, both the bridge and SLERP achieve exact, 0\,cm landing error on all five datasets by construction, so we additionally estimate seam acceleration from archived ratios and decoded reference motion. SLERP has lower estimated seam acceleration on all five datasets (Table~\ref{tab:seam}); lower reconstruction error does not establish smoother transitions. Against the literature, the Two-Stage Transformer of Qin et al.~\cite{qin2022two} and the $\Delta$-Interpolator~\cite{oreshkin2022deltainterpolator} report lower L2P than our bridge at every overlapping gap under their own training and conditioning setup; these are published reference results rather than local runs. RhythmFlow uses a separately bridge-trained checkpoint but requires no inference-time optimization. The published protocols and conditioning information may differ.
+\subsection{Keyframe Bridge}
+\label{sec:exp_bridge}
+\paragraph{In-betweening on LaFAN1.}
+Table~\ref{tab:inbetween} uses the standard LaFAN1 Subject~5 protocol: ten observed frames, a gap of 5--45 frames and a target keyframe. All bridge outputs land on the supplied frames with zero error. The bridge improves L2P over SLERP at every gap, with the margin growing from 6\% at five frames to 33\% at 45, and it remains behind networks designed and trained for this benchmark~\cite{qin2022two,oreshkin2022deltainterpolator,harvey2020robust}. We attribute the gap mainly to context: those models read the full ten-frame history at full capacity and are trained for this one task, whereas our generator serves five skeletons and several tasks within two-second windows, with five sampling steps.
 
 \begin{table}[t]
 \centering
-\caption{LaFAN1 Subject 5: L2P (lower is better). $^*$Author-reported references: Qin released full-model results, $\Delta$-Interpolator Table 1, Harvey TGcomplete Table 3; -- denotes unreported. Local L2Q/NPSS and CIs appear in Table~\ref{tab:lafanfull}.}
+\caption{LaFAN1 Subject~5 in-betweening, L2P (lower is better). $^*$Published results under their own training; -- not reported. Full L2Q/NPSS and intervals are in Table~\ref{tab:lafanfull}.}
 \label{tab:inbetween}
-\resizebox{\linewidth}{!}{%
+\small
 \begin{tabular}{lcccc}
 \toprule
 Method & 5 & 15 & 30 & 45 \\
@@ -59,70 +26,173 @@ Zero velocity & 1.523 & 3.694 & 6.600 & 9.329 \\
 SLERP & 0.373 & 1.249 & 2.316 & 3.447 \\
 Keyframe bridge (ours) & 0.350 & 0.814 & 1.522 & 2.297 \\
 \midrule
-Qin et al. (released)$^*$ & 0.1049 & 0.3943 & 0.8948 & 1.6777 \\
+Qin \etal (released)$^*$ & 0.105 & 0.394 & 0.895 & 1.678 \\
 $\Delta$-Interpolator$^*$ & 0.13 & 0.47 & 1.00 & -- \\
 Harvey TGcomplete$^*$ & 0.23 & 0.65 & 1.28 & 2.24 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
 
-\subsection{Prompt-Conditioned Stitching}
-\label{sec:prompt_stitching}
-We evaluate 32 authored five-stage prompts, each assigned one of five fixed dataset bodies. Three seeds and three methods yield 288 clip summaries and 1{,}440 stage rows. All methods share captions, action codes, seeds, and skeletons. Overwriting and crossfade reuse the same independent window proposals. Overwriting retains the preceding poses in the overlap, while crossfade uses shortest-path local rotation SLERP and root translation LERP over four frames (weights $0,1/3,2/3,1$), followed by forward kinematics on the native skeleton. The bridge shares the first proposal and conditions each later window on the preceding four frames.
-Each method yields $60+4(60-4)=284$ frames at 30\,fps. Its 20 action symbols give $20\times6/(284/30)=12.6761$ nominal bits/s over the output, excluding side information.
-
-The bridge gives the lowest seam acceleration in this test (Table~\ref{tab:promptseam}). Crossfade minus bridge is 2.6126 [2.2445, 3.0236]\,cm/frame$^2$, averaging paired seeds within prompts before bootstrapping. The bridge hits 27.875\% of the explicit stage targets [25.582\%, 30.458\%], averaged over five stages and five descriptors using dataset-specific training quantiles. This calibration and these targets differ from the single-window caption test. The historical reference-keyframe result favoring SLERP on seam acceleration uses a different task and comparison. Figure~\ref{fig:promptseams} reports additional seam metrics.
+\paragraph{What does the measured width do?}
+Table~\ref{tab:width} keeps the checkpoint fixed and changes only the width used to sample from it: the binary coupling of Albergo \etal~\cite{albergo2024couplings} with a zero mean, the same binary width with the interpolated mean $\mu$, a hand-designed ramp $\sqrt{\min(d,59)/59}$ with $\mu$, and the measured width of Eq.~\eqref{eq:bridge_width}. Every variant lands exactly on the supplied frames. The two binary variants fail badly, with L2P up to 32 times higher and seams 16--30 times rougher than the measured width. Using the interpolated mean alone removes between half and three quarters of the binary coupling's L2P error. Against the ramp, the measured width is slightly worse at five frames ($-0.0065$ [$-0.0120$, $-0.0014$] ramp minus measured) and better at 15, 30 and 45 frames (by 0.18 [0.15, 0.21], 0.27 [0.21, 0.35] and 0.30 [0.19, 0.45]). It also produces clips that are about eight times smoother overall.
 
 \begin{table}[t]
 \centering
+\caption{Width ablation on one bridge checkpoint, LaFAN1 Subject~5 (2{,}232 windows per gap, three seeds). L2P at each gap; seam and whole-clip acceleration (cm/frame$^2$) and seed diversity (cm) at gap 30. All variants land exactly.}
+\label{tab:width}
 \small
-\caption{Five-stage prompts. Seam acceleration includes overlap entry and exit (cm/frame$^2$). Targets are explicit stage attributes. Brackets show pointwise 95\% prompt-clustered CIs.}
-\label{tab:promptseam}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
-\begin{tabular}{lcc}
+\begin{tabular}{lccccccc}
 \toprule
-Method & Seam accel. & Target hits (\%)\\
+ & \multicolumn{4}{c}{L2P} & \multicolumn{3}{c}{Gap 30} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Width & 5 & 15 & 30 & 45 & Seam & Clip & Div. \\
 \midrule
-Overwrite & 9.0065 [7.8880, 10.3078] & 25.29 [23.29, 27.67]\\
-Rot. crossfade & 3.1331 [2.7496, 3.5531] & 24.50 [22.38, 26.79]\\
-Bridge & 0.5205 [0.4817, 0.5625] & 27.88 [25.58, 30.46]\\
+Binary, $\mu{=}0$~\cite{albergo2024couplings} & 11.16 & 12.32 & 13.77 & 16.19 & 32.86 & 13.35 & 29.0 \\
+Binary, interp.\ $\mu$ & 5.08 & 3.98 & 3.60 & 4.07 & 17.69 & 8.72 & 21.7 \\
+Hand ramp & \textbf{0.345} & 0.995 & 1.805 & 2.596 & 2.50 & 7.79 & 6.6 \\
+Measured (ours) & 0.352 & \textbf{0.816} & \textbf{1.530} & \textbf{2.294} & \textbf{1.11} & \textbf{0.92} & 7.0 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}}
 \end{table}
 
-\subsection{Cross-Skeleton Transfer}
-Table~\ref{tab:transfer} shows an example transfer from AIST++ to FineDance (40 windows, 20 source sequences), reporting the Spearman correlation between a descriptor measured on the source clip and on the motion regenerated on the target skeleton from the same latent actions. Direct joint-name retargeting, which copies local rotations and scales root displacement, has direct access to the source motion and unsurprisingly achieves near-perfect correlation; it is an information-rich reference, not a strict upper bound or a matched-information comparison. Among the transferred-code conditions, correct actions preserve selected descriptors better than wrong or null actions. For AIST++ to FineDance, travel has $\rho=0.767$ [0.509, 0.911] and level has $\rho=0.45$. Energy and upper/lower-body balance transfer less reliably. Travel correlations are positive in seven cross-dataset cells and one within-Motorica cell (Table~\ref{tab:transferall}). These correlations quantify descriptor preservation on the tested bodies. They provide no test of complete skeleton independence.
+\paragraph{Insight.}
+We read these results in three parts. First, the binary variants are not a fair test of the coupling idea itself: the network was fine-tuned under the graded width, so a binary width puts full-scale noise one frame from a fixed pose and takes velocity steps the network was never trained to make there. The result is a pop at the keyframe. A matched comparison would fine-tune one checkpoint per width, which we did not have the compute to do, so we claim only that \emph{this} model depends strongly on the width it was trained with. Second, the interpolated mean helps by itself because most of a short gap's motion is low-frequency and already explained by the interpolation. Third, the ramp versus measured result follows from the shapes of the two curves: the two widths are similar one frame from a keyframe (0.15 against 0.13), but the measured width rises faster after that (0.55 against 0.29 at five frames), giving the middle of a long gap more freedom from linear interpolation, which is exactly where SLERP's error grows. In a five-frame gap the interpolation is already close to right, and the ramp's smaller noise wins. Diversity grows with gap length under the measured width, from 1.9\,cm at 5 frames to 10.4\,cm at 45, which is the behavior an in-betweener should have: more freedom where there is more uncertainty.
+
+\subsection{Text-Directed Animation with Chained Windows}
+\label{sec:exp_chain}
+To test the bridge and the language interface together, we wrote 32 five-stage prompts, each assigned one of the five skeletons. The planner turns each prompt into five captions, the prior writes 20 actions, and the generator produces $60+4\cdot56=284$ frames. Three methods share the same captions, actions, seeds and first window. \emph{Overwrite} generates every window independently and replaces its first four frames with the previous window's last four. \emph{Rotation crossfade} blends the overlap with rotation SLERP and root interpolation. The \emph{bridge} conditions each window on the previous four frames as keyframes.
 
 \begin{table}[t]
 \centering
-\caption{Cross-skeleton transfer, AIST++ $\to$ FineDance (Spearman $\rho$).}
-\label{tab:transfer}
+\caption{Chaining five-window prompt plans (32 prompts $\times$ 3 seeds). Seam acceleration (cm/frame$^2$), velocity jump across the overlap (cm/s), error on the overlap frames (cm) and the share of requested stage dials realized. Brackets are prompt-clustered 95\% intervals.}
+\label{tab:promptseam}
+\small
+\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+Method & Seam accel. & Vel.\ jump & Overlap err. & Target hits (\%)\\
+\midrule
+Overwrite & 9.01 [7.89, 10.31] & 45.5 & 0 & 25.3 [23.3, 27.7]\\
+Rot.\ crossfade & 3.13 [2.75, 3.55] & 177.9 & 44.0 & 24.5 [22.4, 26.8]\\
+Bridge (ours) & \textbf{0.52} [0.48, 0.56] & \textbf{23.6} & 0 & \textbf{27.9} [25.6, 30.5]\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Results and insight.}
+The bridge's seams are six times smoother than crossfading and seventeen times smoother than overwriting (Table~\ref{tab:promptseam}; crossfade minus bridge 2.61 [2.24, 3.02]\,cm/frame$^2$), and it is the only method that is both exact and continuous in velocity. The failure modes of the baselines are instructive. Overwriting keeps the overlap exact but the next window never saw those frames, so velocity jumps at its fifth frame. Crossfading hides the pose jump, but it averages two windows moving with different velocities over four frames, which creates the largest velocity jump and moves the overlap frames 44\,cm away from the poses the previous window ended on. The bridge avoids both because the next window is \emph{generated} to continue from the supplied frames.
+
+Absolute stage adherence is low for every method, at about 28\% of requested dials. Two causes are plausible. The first is the action vocabulary (Sec.~\ref{sec:exp_actions}): travel is hit in 42\% of stages but energy in only 28\%, matching which descriptors the actions carry. The second is that a four-frame prefix also carries momentum, so a window that must change from, \eg, crawling to jumping starts from a state that resists the change. The bridge's small gain in hits over the baselines (27.9\% against 25.3\% and 24.5\%) is consistent with the second cause, since it is the only method whose windows adapt to their prefix.
+
+\subsection{Latent Actions Across Skeletons}
+\label{sec:exp_actions}
+\paragraph{Do the actions carry motion?}
+Table~\ref{tab:reconstruction} drives the generator with a clip's own actions, with actions from an unrelated clip, or with none. Correct actions reduce error on every dataset; wrong actions are worse than no actions, by 15--91\,cm over correct ones, with every interval excluding zero (Table~\ref{tab:motionci}). The actions are therefore specific to their clip, including on the Motorica body. Table~\ref{tab:tokenizers} places them among released motion tokenizers on AIST++: at 12 bits/s, about a quarter of the HumanML3D tokenizers' rate and a tenth of Bailando's, reconstruction error is comparable to MotionGPT and T2M-GPT, with the caveat that those operate in a different joint space.
+
+\begin{table}[t]
+\centering
+\caption{MPJPE (cm) with correct, wrong and no latent actions.}
+\label{tab:reconstruction}
+\small
+\begin{tabular}{lccc}
+\toprule
+Dataset & Correct & Wrong & None \\
+\midrule
+AIST++    & \textbf{19.80} & 43.04 & 34.02 \\
+FineDance & \textbf{18.15} & 33.31 & 28.49 \\
+Motorica  & \textbf{20.30} & 37.59 & 32.58 \\
+LaFAN1    & \textbf{27.16} & 117.72 & 97.98 \\
+100STYLE  & \textbf{15.62} & 92.14 & 70.97 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{AIST++ reconstruction by released tokenizers (40 windows). Joint spaces differ; bits/s counts symbol indices only.}
+\label{tab:tokenizers}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccr}
+\toprule Method & Joints & bits/s & MPJPE (cm)\\
+\midrule
+RhythmFlow & 24 & 12 & 19.80 [17.41, 22.56]\\
+Bailando VQ-VAE & 24 & 135 & 15.70 [11.99, 19.95]\\
+MotionGPT & 22 & 45 & 20.72 [16.11, 25.66]\\
+T2M-GPT & 22 & 45 & 22.58 [17.03, 28.13]\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Transfer between bodies.}
+Reading actions from a clip and generating on another skeleton preserves some dials and not others (Table~\ref{tab:transfer}). From AIST++ to FineDance, travel transfers at $\rho=0.77$ [0.51, 0.91], as well as on the source body, and level at 0.45, while energy and upper/lower balance barely transfer. Wrong and missing actions score near zero. Travel transfers positively in all eight body pairs we tested (Table~\ref{tab:transferall}).
+
+\begin{table}[t]
+\centering
+\caption{Transfer AIST++ $\to$ FineDance (Spearman $\rho$ between source and output dials). Same-body regenerates on the source skeleton; direct retargeting copies the source rotations and has access to the full source motion.}
+\label{tab:transfer}
+\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccccc}
 \toprule
 Dial & Correct & Wrong & None & Same-body & Direct \\
 \midrule
-Energy & 0.17 & 0.03 & -0.16 & 0.48 & 0.99 \\
-Travel & 0.77 & -0.03 & 0.13 & 0.75 & 1.00 \\
+Energy & 0.17 & 0.03 & $-0.16$ & 0.48 & 0.99 \\
+Travel & 0.77 & $-0.03$ & 0.13 & 0.75 & 1.00 \\
 Level & 0.45 & 0.17 & 0.04 & 0.61 & 1.00 \\
 Reach & 0.46 & 0.02 & 0.18 & 0.51 & 1.00 \\
 Upper/lower & 0.24 & 0.07 & 0.03 & 0.18 & 0.99 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
 
-\subsection{Text-to-Motion}
-We compare the LoRA-tuned Phi-4-mini prior against a caption-only retrieval baseline, against dropping the caption text entirely, and against an oracle that replays ground-truth actions, scored by the fraction of requested attributes realized in the generated motion (Table~\ref{tab:text2motion}). Removing text drops hit rate sharply on travel (23.6\% vs.\ 69.6\%) and level (13.8\% vs.\ 33.7\%), confirming that the prior is using the caption rather than ignoring it. Caption-only retrieval is competitive with, and on reach significantly exceeds, the learned prior (45.0\% vs.\ 37.5\%, a paired gap of 7.4 percentage points [2.3, 12.6]), suggesting that for some descriptors nearest-neighbor lookup over training captions is already a strong baseline and that the prior has room to improve its grounding of fine-grained spatial attributes such as reach. Against external text-to-motion systems scored on the same 139 caption windows, MDM~\cite{tevet2023mdm}, MotionGPT~\cite{jiang2023motiongpt}, and T2M-GPT~\cite{zhang2023t2mgpt} obtain pooled travel hit rates between 18.1\% and 35.6\%, all below our prior's 69.6\%. All six paired travel CIs favor Phi. Table~\ref{tab:externalprompt} includes both the verbatim synthetic captions and fixed HumanML3D-style rephrasings; the latter do not consistently improve adherence. Of 834 requested trajectories per external model, MDM, T2M-GPT, and MotionGPT cover the full scoring window in 834, 821, and 810 cases, respectively. Short clips are excluded from effective dial denominators and retained in coverage. The external models use HumanML3D 22-joint outputs and different training text, while our dials use dataset-specific calibration (particularly for level). These findings describe our caption protocol, not general text-to-motion quality. Oracle action replay is a diagnostic rather than a strict upper bound.
+\paragraph{End to end or reconstruction?}
+To test whether learning the actions only through the flow loss is a good choice, we trained two generators from scratch with identical recipes, data and step counts (25{,}000 steps, one seed), differing only in the action encoder. One is trained end to end as in our method. The other is the same encoder trained first as an autoencoder with a skeleton-conditioned decoder that sees only the codes, then frozen while the generator trains on its codes. Table~\ref{tab:e2e} shows that the reconstruction tokenizer is better: its codes reconstruct better on four of five datasets (LaFAN1's interval includes zero) and transfer better in six of eight body pairs, by 0.10--0.36 in mean $\rho$. Per dial, the two encoders carry travel about equally (\eg, 0.76 against 0.72 from AIST++ to FineDance), but the end-to-end codes carry almost no reach (0.21 against 0.76) or energy ($-0.01$ against 0.56). The single pair favoring end-to-end codes, 100STYLE$\to$LaFAN1, is one where the tokenizer gets height wrong on the new body (level $\rho=-0.30$).
 
 \begin{table}[t]
 \centering
-\caption{Text-to-motion requested-attribute hit rate (\%).}
-\label{tab:text2motion}
+\caption{End-to-end actions vs.\ a same-size reconstruction tokenizer, both at 25k steps. Top: MPJPE with correct actions (cm). Bottom: mean dial $\rho$ over five dials with correct actions. $\Delta$ = tokenizer $-$ end to end, paired 95\% CI.}
+\label{tab:e2e}
+\small
+\setlength{\tabcolsep}{3pt}
 \resizebox{\linewidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+ & End to end & Tokenizer & $\Delta$ \\
+\midrule
+AIST++ & 23.5 & 21.6 & $-1.9$ [$-2.9$, $-1.0$] \\
+FineDance & 21.1 & 19.7 & $-1.3$ [$-2.1$, $-0.6$] \\
+Motorica & 22.9 & 21.8 & $-1.0$ [$-1.7$, $-0.1$] \\
+LaFAN1 & 37.4 & 34.1 & $-3.2$ [$-7.9$, 1.7] \\
+100STYLE & 20.0 & 18.8 & $-1.2$ [$-1.9$, $-0.5$] \\
+\midrule
+AIST++ $\to$ FineDance & 0.22 & 0.55 & 0.33 [0.17, 0.46] \\
+AIST++ $\to$ Motorica & 0.17 & 0.53 & 0.36 [0.23, 0.45] \\
+FineDance $\to$ AIST++ & 0.27 & 0.47 & 0.21 [0.07, 0.34] \\
+FineDance $\to$ Motorica & 0.25 & 0.44 & 0.19 [0.06, 0.32] \\
+Motorica $\to$ AIST++ & 0.22 & 0.35 & 0.12 [0.02, 0.22] \\
+Motorica $\to$ FineDance & 0.34 & 0.44 & 0.10 [0.02, 0.19] \\
+Motorica $\to$ Motorica & 0.20 & 0.33 & 0.13 [$-0.02$, 0.27] \\
+100STYLE $\to$ LaFAN1 & 0.46 & 0.27 & $-0.18$ [$-0.25$, $-0.11$] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Insight: what the flow loss asks of a code.}
+Our explanation is that the two training signals place different demands on the codes. The reconstruction decoder sees nothing but the codes, so every bit of the motion must pass through them. In flow matching, the generator also sees the noisy sample $x_t$ and the skeleton, and a code earns its place only where it lowers the loss more than $x_t$ already does. At low noise, $x_t$ reveals articulation almost for free, so the remaining pressure on the codes comes from high-noise steps, where the largest and most predictable error is the window's global trajectory: where the root goes and how high it stays. A 6-bit code per half second is then best spent on travel and height, and fine articulation such as reach is left to $x_t$. The same reasoning accounts for the one exception: the end-to-end codes do not need to encode absolute height because the generator also receives the target skeleton's offsets, whereas the tokenizer's codes must, and they carry the source body's height into the new one. These are early-training models (25{,}000 of our usual 400{,}000 steps), and the tokenizer's encoder received 17{,}627 extra steps of its own, so we treat the result as evidence about the training signal, not a final ranking. Its consequence for this paper, however, is direct: whatever language asks for, the generator can only be steered by what the actions encode.
+
+\subsection{Language Control}
+\label{sec:exp_text}
+Table~\ref{tab:text2motion} scores the share of requested dial words realized on 139 held-out caption windows. Text improves travel by 46.0 points over no text [37.9, 53.7] and level by 20, but reach by only 1.0 [$-3.6$, 5.8]. Two baselines locate the bottleneck. An oracle that replays the true actions of each window reaches only 40.8\% on reach, so even perfect action prediction would not fix it; and caption-only retrieval of training actions beats the prior on reach (paired gap 7.4 points [2.3, 12.6]). Both point to the action vocabulary of Sec.~\ref{sec:exp_actions} rather than to the language model. Released text-to-motion models score 18.1--35.6\% on travel on the same captions (Table~\ref{tab:externalprompt}), even when the captions are rephrased in the HumanML3D style. This comparison favors us by construction, since our prior was trained on this caption vocabulary and they were not. We read it as showing that pseudo-captions are learnable and controllable, not that our prior is a better text-to-motion model in general.
+
+\begin{table}[t]
+\centering
+\caption{Requested-dial hit rate (\%) on 139 held-out caption windows.}
+\label{tab:text2motion}
+\small
 \begin{tabular}{lcccc}
 \toprule
 Dial & No text & Phi (ours) & Retrieval & Oracle \\
@@ -133,20 +203,19 @@ Level & 13.8 & 33.7 & 29.3 & 35.7 \\
 Reach & 36.6 & 37.5 & 45.0 & 40.8 \\
 Upper/lower & 30.6 & 40.8 & 39.9 & 39.6 \\
 \bottomrule
-\end{tabular}%
-}
+\end{tabular}
 \end{table}
 
 \begin{table*}[t]
 \centering
-\caption{External prompt comparison: requested-attribute hit rates (\%). V = verbatim caption; R = fixed rephrase. Values are pooled point estimates with pointwise 95\% sequence-clustered CIs. Only requested attributes and finite outputs are scored.}
+\caption{External prompt comparison: requested-dial hit rates (\%) on the same 139 captions. V = verbatim caption; R = fixed HumanML3D-style rephrase. Pooled estimates with sequence-clustered 95\% intervals.}
 \label{tab:externalprompt}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccccc}
 \toprule Method & Energy & Travel & Level & Reach & Upper/lower\\
 \midrule
-Phi prior & 49.7 [41.3,57.7] & 69.6 [63.8,75.7] & 33.7 [27.3,39.4] & 37.5 [30.4,45.0] & 40.8 [34.8,47.2]\\
+Phi prior (ours) & 49.7 [41.3,57.7] & 69.6 [63.8,75.7] & 33.7 [27.3,39.4] & 37.5 [30.4,45.0] & 40.8 [34.8,47.2]\\
 MDM (V) & 15.3 [10.7,20.7] & 18.1 [11.0,25.6] & 24.9 [18.5,31.3] & 23.9 [18.8,29.4] & 22.5 [16.2,28.8]\\
 MDM (R) & 14.0 [9.0,19.0] & 18.1 [11.0,25.3] & 16.5 [11.8,21.2] & 25.2 [19.7,30.8] & 20.1 [15.3,25.2]\\
 T2M-GPT (V) & 40.4 [32.7,48.5] & 31.7 [24.3,39.5] & 18.5 [12.8,24.9] & 12.9 [8.7,17.2] & 26.1 [20.3,31.8]\\
@@ -157,13 +226,15 @@ MotionGPT (R) & 28.0 [21.3,35.7] & 35.6 [29.1,42.7] & 23.4 [17.5,29.6] & 18.0 [1
 \end{tabular}
 \end{table*}
 
-\subsection{Music-Conditioned Motion}
-Finally, we condition the keyframe-bridge sampler on music by reshaping its sampling noise according to beat timing while holding the source latent actions fixed, and measure whether the resulting motion locks to the beat of its own matched track more than to a swapped track from the same dataset and split (Table~\ref{tab:music}). FineDance and Motorica show a positive crossover specificity whose interval excludes zero, while AIST++ has an inconclusive own-track interval. In that matched AIST++ subset, own-track beat noise at mix 0.2 raises acceleration relative to ordinary noise by 0.1360 [0.1092, 0.1583]\,cm/frame$^2$ (eight track clusters). Against EDGE~\cite{tseng2023edge} and Bailando~\cite{siyao2022bailando} on paired AIST++ tracks, the three methods' bounce-lock crossover intervals all include zero and overlap one another, but EDGE shows substantially higher own-arm acceleration than both RhythmFlow (by 0.934\,cm/frame\textsuperscript{2}) and Bailando (by 1.460\,cm/frame\textsuperscript{2}), with paired 95\% CIs [0.740, 1.133] and [1.159, 1.757], respectively. EDGE's numerically higher crossover does not establish a synchronization advantage: EDGE minus RhythmFlow is 0.069 [$-0.372$, 0.389]. The matched subset contains 16 sequences and eight own-track clusters; stochastic methods use 48 seed rows per arm and deterministic Bailando uses 16. The full EDGE run contains 120 condition/seed rows from 20 sequences and 68 source windows; 12 beat-lock rows are unscorable because of insufficient interior beats. All acceleration scores are valid. Bailando's released actor-critic training used target test music; the native audio frontends and conditioning differ across all three methods (RhythmFlow additionally receives fixed source actions). We stress that these beat-lock metrics capture synchronization rather than perceived musicality, which we have not evaluated.
+\subsection{Music Through Beat-Structured Noise}
+\label{sec:exp_music}
+We hold a clip's actions fixed and compare beat noise from its own track against noise from a swapped track of similar tempo. The bounce-lock crossover measures how much more the vertical body bounce locks to the beats of the track that shaped the noise. At $\alpha=0.2$ the effect is clear on FineDance and Motorica and inconclusive on AIST++ (Table~\ref{tab:music}). It is not free: on matched AIST++ tracks, beat noise raises joint acceleration over Gaussian noise by 0.136 [0.109, 0.158]\,cm/frame$^2$, and across datasets the increase grows from about 0.03 at $\alpha=0.1$ to about 0.32 at $\alpha=0.3$, roughly tenfold for a threefold increase in $\alpha$, close to the $\alpha^2$ scaling of Eq.~\eqref{eq:beatrough}. Against EDGE~\cite{tseng2023edge} and Bailando~\cite{siyao2022bailando} on paired AIST++ tracks (Table~\ref{tab:externalmusic}), all three methods' crossover intervals include zero, so no method shows a synchronization advantage; EDGE's motion is about twice as rough as ours, and Bailando's is the smoothest.
 
 \begin{table}[t]
 \centering
-\caption{Music conditioning: beat-lock crossover specificity vs.\ swapped track.}
+\caption{Beat-structured noise at $\alpha=0.2$: bounce-lock crossover, own track minus swapped track (higher means more track-specific).}
 \label{tab:music}
+\small
 \begin{tabular}{lc}
 \toprule
 Dataset & Crossover vs.\ swapped \\
@@ -177,10 +248,10 @@ Motorica & 0.607 [0.275, 0.948] \\
 
 \begin{table*}[t]
 \centering
-\caption{Matched AIST++ music comparison (16 sequences, eight own-track clusters). Crossover contrasts own-minus-swapped lock across conditioning arms. All crossover CIs include zero; acceleration measures roughness, not perceptual quality.}
+\caption{Matched AIST++ music comparison (16 sequences, eight own-track clusters). Crossover contrasts own- and swapped-track locking; acceleration measures roughness, not perceptual quality. Inputs differ across methods: RhythmFlow additionally receives the source actions, and Bailando's released training used the test music.}
 \label{tab:externalmusic}
 \resizebox{\textwidth}{!}{\begin{tabular}{lccccc}
-\toprule Model & Bounce crossover & Foot crossover & Body crossover & Accel. ratio & Accel. (cm/frame$^2$)\\
+\toprule Model & Bounce crossover & Foot crossover & Body crossover & Accel.\ ratio to real & Accel.\ (cm/frame$^2$)\\
 \midrule
 RhythmFlow & 0.164 [$-0.039$,0.386] & 0.082 [$-0.051$,0.277] & 0.019 [$-0.038$,0.075] & 2.577 [0.830,5.063] & 0.863 [0.703,1.042]\\
 EDGE & 0.233 [$-0.127$,0.569] & 0.253 [$-0.022$,0.570] & 0.102 [$-0.007$,0.203] & 6.260 [1.575,12.303] & 1.797 [1.541,2.128]\\
@@ -189,9 +260,15 @@ Bailando & $-0.006$ [$-0.158$,0.149] & 0.115 [$-0.122$,0.379] & $-0.033$ [$-0.23
 \end{tabular}}
 \end{table*}
 
+\paragraph{Why only partly: a shift diagnostic.}
+Equation~\eqref{eq:beatlti} predicts phase-locked motion from a shift-equivariant sampler. We test how far ours is from equivariance by shifting the noise, the beat phase and the actions together by 15 or 30 frames and comparing the output with the shifted original. The residual, normalized by the change caused by a fresh noise draw, is 0.695 [0.580, 0.815] at 15 frames and 0.689 [0.582, 0.809] at 30, so the generator is far from equivariant. When we also shift the learned absolute frame embeddings, the residual falls to about 0.0007 (Fig.~\ref{fig:temporalshift}). The absolute frame embedding is thus essentially the only source of non-equivariance in the network. This is the obstacle that keeps beat-shaped noise from producing beat-shaped motion. Replacing it with relative positions would remove this source of non-equivariance, and we expect this to strengthen the effect at a smaller $\alpha$, with less roughness. Within two-second windows, too few beats remain away from the wrap-around boundary to test that prediction directly, so it remains a hypothesis.
+
+\paragraph{Why AIST++ differs.}
+Two factors plausibly weaken the AIST++ result. The matched AIST++ subset has only eight track clusters, so its interval is wide. In addition, our AIST++ motion is already the roughest under Gaussian noise (0.73\,cm/frame$^2$, against 0.44 on FineDance and 0.49 on Motorica), so the same beat structure is a smaller signal relative to the motion's own high-frequency content. More broadly, real dance separates its own track from another by only 0.01--0.02 under the standard beat-alignment score, which is why we measure bounce locking instead. None of these metrics measures perceived musicality, which we did not evaluate.
+
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig/evaluation_overview.pdf}
-\caption{Selected verified results: nominal action bitrate versus reconstruction error (different joint spaces), travel hit rate on the held-out caption protocol, and AIST++ bounce crossover and absolute acceleration. Error bars denote pointwise 95\% CIs; they do not substitute for paired contrasts. Redrawn from the published evaluation tables.}
+\caption{Selected results: nominal action bitrate against reconstruction error (different joint spaces), travel hit rate on the held-out caption protocol, and AIST++ bounce crossover and acceleration. Error bars are pointwise 95\% intervals.}
 \label{fig:evaloverview}
 \end{figure*}
