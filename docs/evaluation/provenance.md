@@ -10,7 +10,7 @@ The archived CPU-only audit covers evaluation run **67022732**. The machine-read
 - `analysis-verified/audit.json` records 9,651 metric rows and 3,404 audited estimates across the four result tables. The statistical audit checks paired keys, assignments, effective counts, missing metrics, output hashes and bootstrap calculations. Raw metadata and analysis tables retain the explicit source run. Prompt controls come from 67022732 on the exact archived caption windows. Motion, transfer and music controls use the respective new evaluation protocol.
 - The supplied `weights.tar` contains the bridge generator, the prior and base Phi files. A separately identified Stage 1 EMA remains unavailable, so the matched Stage 1 sampler comparison is pending. Targeted inference leaves the historical training scope, bridge fit and code-cache ancestry questions open.
 
-The [evaluation supplement](docs/evaluation/README.md) gives the published table and figure provenance. The release CSVs contain aggregate estimates, intervals and counts. Dataset assets and sample-level artifacts are retained locally.
+The [evaluation supplement](README.md) gives the published table and figure provenance. The release CSVs contain aggregate estimates, intervals and counts. Dataset assets and sample-level artifacts are retained locally.
 
 ## Source history and trust boundaries
 
@@ -82,7 +82,7 @@ B validates 288 summaries, 1,440 stages and 32 frozen prompts; corrected C has
 remain diagnostics and are not combined with the corrected scores.
 
 See CONTRIBUTION_EVIDENCE.md for all protocol distinctions and the claim matrix,
-CONTRIBUTION_IMPLEMENTATION_AUDIT.md for corrections, and
+[CONTRIBUTION_IMPLEMENTATION_AUDIT.md](https://github.com/syd127/542final/blob/a1d72e99a31c10e8230b5567c052f29ce978c24c/CONTRIBUTION_IMPLEMENTATION_AUDIT.md) for corrections, and
 experiments/CONTRIBUTION_REPRODUCTION.md for CPU reproduction. Compact audits and
 source hashes are in docs/evaluation/contributions/. The code-cache builder and
 stored bridge curve fit provenance remain unverified; the experiment validates

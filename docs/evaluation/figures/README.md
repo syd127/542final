@@ -1,6 +1,6 @@
 # RhythmFlow evaluation figure index
 
-The 14 core figures use verified evaluation outputs. Every figure has a vector PDF for publication and a 300 dpi PNG for preview. A supplementary external music figure is listed below. The two earlier figures in the [evaluation supplement](../README.md) are retained. The [final evaluation summary](../../../FINAL_EVALUATION_SUMMARY.md) and [provenance audit](../../../EVALUATION_PROVENANCE.md) give checkpoint identities, splits, seeds, and evaluation constraints.
+The 14 core figures use verified evaluation outputs. Every figure has a vector PDF for publication and a 300 dpi PNG for preview. A supplementary external music figure is listed below. The two earlier figures in the [evaluation supplement](../README.md) are retained. The [final evaluation summary](../summary.md) and [provenance audit](../provenance.md) give checkpoint identities, splits, seeds, and evaluation constraints.
 
 ## Figures
 

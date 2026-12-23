@@ -60,12 +60,11 @@ evaluation runs, and both are kept:
 - **Archived run 67022732**, with CPU corrections: 139 test sequences across the five
   datasets. Its tables follow, under their original protocols.
 - **Targeted run 2811**: corrected and extended measurements. See the
-  [final evaluation summary](FINAL_EVALUATION_SUMMARY.md) and the
+  [final evaluation summary](docs/evaluation/summary.md) and the
   [release tables and figures](docs/evaluation/README.md).
 
-The [provenance audit](EVALUATION_PROVENANCE.md) records which calibration steps can be
-reproduced. Results from earlier checkpoints, and the original evaluation plan, are in
-[docs/history.md](docs/history.md).
+The [provenance audit](docs/evaluation/provenance.md) records which calibration steps can be
+reproduced.
 
 ### Latent action reconstruction
 
@@ -161,8 +160,7 @@ single seed. Setup, tables and caveats: [tokenizer comparison](docs/evaluation/t
 These new results are inference-only studies on the released bridge checkpoint,
 with seeds 0/1/2 and pointwise 95% clustered bootstrap intervals (1,000 draws,
 seed 2026). They do not replace historical benchmarks or establish matched-training
-architectural superiority. The LaTeX scientific claims remain unchanged pending
-independent review. Full results: [contribution evidence](https://github.com/syd127/542final/blob/042eeaaa427cc3fba601130651cf6cd36d78a5c8/CONTRIBUTION_EVIDENCE.md) (removed from the tree in `2844f6b`; linked at its last commit),
+architectural superiority. Full results: [contribution evidence](https://github.com/syd127/542final/blob/042eeaaa427cc3fba601130651cf6cd36d78a5c8/CONTRIBUTION_EVIDENCE.md) (removed from the tree in `2844f6b`; linked at its last commit),
 [compact tables](docs/evaluation/contributions/README.md),
 [figure index](docs/evaluation/contributions/FIGURE_INDEX.md).
 
@@ -304,21 +302,15 @@ Things that cost time to find out:
 | `make_dataset/` | `download.sh` fetches the datasets and the pretrained language model; `make_dataset.py` builds the training store |
 | `src/` | `model.py` (the generator), `dataset.py` (clips with their skeletons), `train.py` (both training stages), `kinematics.py` (filter, dials, captions), `language.py` (latent-action extraction, the prior, the planner), `generate.py` (prompt to motion), `render.py` (motion to GIF), `tokenizer.py` (the reconstruction-tokenizer baseline), and the job chains |
 | `experiments/` | Studies and evaluation scripts; see [experiments/README.md](experiments/README.md). External baselines (EDGE, Bailando, MDM, T2M-GPT, MotionGPT, tokenizers) are in `experiments/external/` |
-| `docs/` | The [paper](docs/RhythmFlow.pdf), demo animations, the method diagram and the script that draws it, [evaluation tables and figures](docs/evaluation/README.md), and [historical results](docs/history.md) |
+| `docs/` | The [paper](docs/RhythmFlow.pdf), demo animations, the method diagram and the script that draws it, and [evaluation tables and figures](docs/evaluation/README.md) |
 | `weights/` | `generator.pt`, `prior.pt`, and the pretrained `Phi-4-mini-instruct/`. Not in git |
 | `data/` | `raw/` as downloaded, `processed/` as built. Not in git |
 
 Training outputs go to `runs/`, job logs to `logs/`, generated clips to `results/`.
 
-Evaluation records at the top level. These files are listed with their SHA-256 in
-[the release manifest](docs/evaluation/contributions/RELEASE_MANIFEST.csv), so they stay where they are:
-
-| File | What it is |
-|---|---|
-| [FINAL_EVALUATION_SUMMARY.md](FINAL_EVALUATION_SUMMARY.md) | Status and corrected results of the final evaluation |
-| [EVALUATION_PROVENANCE.md](EVALUATION_PROVENANCE.md) | Hashes, replay evidence and unverified links for each evaluation |
-| [CONTRIBUTION_IMPLEMENTATION_AUDIT.md](CONTRIBUTION_IMPLEMENTATION_AUDIT.md) | Implementation audit of the December contribution studies |
-| [CONTRIBUTION_PROGRESS.md](CONTRIBUTION_PROGRESS.md) | Progress and resumption record for those studies |
+The [release manifest](docs/evaluation/contributions/RELEASE_MANIFEST.csv) lists the SHA-256 of the
+evaluation files as of commit [`a1d72e9`](https://github.com/syd127/542final/tree/a1d72e99a31c10e8230b5567c052f29ce978c24c),
+the version the paper cites. Some of them have since moved or been removed.
 
 ## Cluster notes (Great Lakes)
 

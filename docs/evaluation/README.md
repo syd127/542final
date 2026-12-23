@@ -1,6 +1,6 @@
 # Targeted test evaluation supplement
 
-These aggregate results come from Great Lakes run **2811**, which used inference commit `4826a6f59fcce7bdde69716bf2dd0dc4a487a6d0`. [The final evaluation summary](../../FINAL_EVALUATION_SUMMARY.md) specifies the frozen samples, checkpoints, expected output counts and reproduction commands. [The provenance audit](../../EVALUATION_PROVENANCE.md) describes checkpoint and preprocessing evidence.
+These aggregate results come from Great Lakes run **2811**, which used inference commit `4826a6f59fcce7bdde69716bf2dd0dc4a487a6d0`. [The final evaluation summary](summary.md) specifies the frozen samples, checkpoints, expected output counts and reproduction commands. [The provenance audit](provenance.md) describes checkpoint and preprocessing evidence.
 
 ## Statistical tables
 

@@ -66,7 +66,7 @@ LaFAN1 37.4 → 34.1, 100STYLE 20.0 → 18.8). Intervals exclude zero except on 
   studies, this does not prove skeleton independence.
 - **Scope.** One seed and 25,000 of the usual 400,000 steps, so these are early-training models. The
   tokenizer's encoder also received 17,627 extra steps of its own training. Motorica was excluded
-  from gradient training, but it was not fully held out of preprocessing (see the Motorica scope note in the [final evaluation summary](../../FINAL_EVALUATION_SUMMARY.md)).
+  from gradient training, but it was not fully held out of preprocessing (see the Motorica scope note in the [final evaluation summary](summary.md)).
   A full-length generator on tokenizer codes (about 31 GPU-hours) is the natural next step.
 
 [Full tables, including no-action and wrong-action joint error](claim2_tokenizer.md) ·
