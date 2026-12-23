@@ -17,7 +17,7 @@ Latent actions come from exactly one of:
     --no-actions   none: the generator moves freely
 
 --between fills one 2-second window between two real poses. --music mixes the
-track's beat phase into the starting noise (see experiments/music.py).
+track's beat phase into the starting noise (see experiments/evaluation/eval_beats.py).
 
 Longer clips are chained: the last OVERLAP frames of a window are exact keyframes
 for the next (the bridge in src/train.py). Each window is generated in its own
@@ -26,7 +26,7 @@ coordinates and then placed in the world.
 Writes an .npz with world-space joints [N,J,3] at 30 fps, the skeleton, captions
 and actions, and prints the manner words asked for next to those measured.
 """
-import argparse, json, os, sys
+import argparse, os, sys
 
 import numpy as np
 import torch

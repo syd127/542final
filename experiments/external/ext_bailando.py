@@ -7,14 +7,13 @@ from unittest.mock import patch
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # experiments/: shared eval modules
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "evaluation"))  # shared eval modules
 from ext_edge import read_plan, score
 
 ARMS = {"bailando_own": "track", "bailando_wrong": "donor_track"}
 
 
 def load_network(args, music):
-    import torch
     import yaml
     from easydict import EasyDict
 
@@ -124,9 +123,8 @@ def generate(args, plan):
 def tokenizer(args):
     import torch
     from ext_tokenizers import packed_windows, resample
-    from eval_common import dial_fields, position_metrics, write_rows
+    from eval_common import dial_fields, dials, position_metrics, write_rows
     from eval_summary import grouped_function, result, rho, summarize
-    from transfer import dials
     import kinematics as kin
 
     vqvae = load_network(args, False)

@@ -1,7 +1,7 @@
 """Render motion as a skeleton animation, one panel per clip, to GIF or MP4.
 
-    python src/render.py results/a.npz results/b.npz --labels "prompt A" "prompt B" --out docs/demo.gif
-    python src/render.py results/x.npz --real aistpp:1:0 --labels "real clip" "generated" --out docs/x.gif
+    python src/render.py results/a.npz results/b.npz --labels "prompt A" "prompt B" --out results/demo.gif
+    python src/render.py results/x.npz --real aistpp:1:0 --labels "real clip" "generated" --out results/x.gif
 
 Inputs are .npz files written by src/generate.py. `--real dataset:index:start`
 adds a panel with a real clip, placed first. Panels share one scale, and each

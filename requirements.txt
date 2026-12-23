@@ -61,7 +61,6 @@ pyarrow==26.0.0
 pycparser==3.11
 pydantic==2.14.4
 pydantic_core==2.50.5
-pyflakes==4.0.3
 Pygments==2.21.0
 pyparsing==3.3.3
 python-dateutil==2.9.0.post0
@@ -88,4 +87,4 @@ typer==0.29.3
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 urllib3==2.8.0
-gdown
+gdown==6.5.2

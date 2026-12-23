@@ -1,7 +1,7 @@
 """A standard motion tokenizer: the latent-action encoder trained with its own decoder.
 
-Baseline for the claim that RhythmFlow's latent actions need no reconstruction
-decoder of their own: they are learned end to end through the generator's loss.
+Baseline for RhythmFlow's latent actions, which have no reconstruction decoder of
+their own and are learned end to end through the generator's loss.
 The encoder is the generator's ActionEncoder, unchanged: same
 size, same joint pooling, same FSQ levels (64 codes, one per half second, so
 12 bits/s). Here it is trained the usual two-stage way, as an autoencoder: a

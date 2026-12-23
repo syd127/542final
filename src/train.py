@@ -210,8 +210,8 @@ def validate(model, loader, args, stats, curve, dev):
                 acc.setdefault(d, {}).setdefault(name, []).append(v[m])
             acc[d].setdefault("ids", []).append(ids[m].flatten())
     model.train()
-    print(f"  val | free generation error cm, with actions / without (codes used) | in-between: "
-          f"keyframe error cm, seam and clip roughness vs real", flush=True)
+    print("  val | free generation error cm, with actions / without (codes used) | in-between: "
+          "keyframe error cm, seam and clip roughness vs real", flush=True)
     for d in sorted(acc):
         m = lambda k: torch.cat(acc[d][k]).mean().item()
         tag = " [held out]" if DATASETS[d] in args.exclude else ""
