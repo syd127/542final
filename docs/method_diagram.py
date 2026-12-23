@@ -3,10 +3,8 @@
     python docs/method_diagram.py            # draw from docs/method_assets.npz
     python docs/method_diagram.py --collect  # rebuild that file first (needs results/ and data/)
 
-Everything pictured is real: the captions, codes and poses come from one planned
-prompt (results/prompt_test/robot_plan.npz), the grey clip and its codes from the
-transfer demo, the keyframes from an in-between, and the noise profile is the
-measured bridge curve. Only the sound trace is synthetic.
+The captions, codes, poses and noise profile are real model outputs and data; only
+the sound trace is synthetic.
 """
 import os, sys
 
@@ -61,7 +59,7 @@ def axes(y0, y1, bottom):
 ax = axes(40, 105, 28)
 
 
-# ------------------------------------------------------------------ drawing helpers
+# ---- drawing helpers
 def panel(x, y, w, h, fill, edge=None, lw=1.3, z=1, r=1.2):
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle=f"round,pad=0,rounding_size={r}", fc=fill,
                                 ec=edge or "none", lw=lw, zorder=z))
@@ -127,7 +125,7 @@ def noise_scale(curve, n):
         return 1 / np.sqrt(1 + q(d) + q(n - d))
 
 
-# ================================================================== generating
+# ---- generating
 ax.text(2, 102.4, "Generating", fontsize=14, weight="bold", color=INK, va="bottom")
 
 # the latent actions, where the two ways in meet
@@ -226,7 +224,7 @@ text(71.2, 43.4, "noise", 7.8, "#c9ced6")
 text(124.6, 43.4, "motion", 7.8, "#c9ced6")
 arrow((111.75, 67.2), (111.75, 63.4), AMBER, lw=1.9)
 
-# ================================================================== training
+# ---- training
 ax = axes(-17, 11, 0)
 panel(0.8, -16.2, 128.4, 26.6, BAND, z=0)
 ax.text(2.6, 6.4, "Training", fontsize=14, weight="bold", color=INK, va="bottom")

@@ -1,23 +1,8 @@
 """RhythmFlow: a skeleton-conditioned velocity field driven by learned latent actions.
 
-Tokens are (frame, joint) pairs, as in AnyTop. Every block attends across the
-joints of one frame, then along time for one joint, so cost grows as
-T*J^2 + J*T^2 and not (T*J)^2.
-
-The skeleton enters three ways:
-    rest offsets     an MLP of each joint's offset from its parent
-    joint names      an embedding from a vocabulary shared by all datasets
-    topology         a learned attention bias per graph distance and relation
-
-Latent actions (Genie-style, but for joints): an encoder reads the clean clip on
-its own skeleton, pools over joints, and emits one discrete code per CHUNK
-frames through finite scalar quantisation. Pooling over joints is what makes a
-code independent of the body it was read from. The generator receives the codes
-in every block; they are dropped for a fraction of clips so the generator also
-works without them and guidance has an unconditional branch.
-
-Keyframes: observed frames are concatenated to the input with a mask, the
-CondMDI mechanism. The mask is per frame, so any set of frames can be pinned.
+Tokens are (frame, joint) pairs. Each block attends across the joints of a frame,
+then along time for each joint. The action encoder pools a clean clip over joints and
+emits one discrete code per CHUNK frames.
 """
 import math
 
@@ -26,7 +11,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 CHUNK = 15            # frames per latent action: half a second at 30 fps
-N_DIST, N_REL = 9, 6  # see pack_unified.graph
+N_DIST, N_REL = 9, 6  # see graph() in make_dataset/make_dataset.py
 
 
 def sinusoidal(values, dim):
@@ -39,8 +24,8 @@ def sinusoidal(values, dim):
 class FSQ(nn.Module):
     """Finite scalar quantisation: round each latent dimension to a few levels.
 
-    No codebook, so no codebook collapse and no commitment loss. With levels
-    (4,4,4) there are 64 codes, and each dimension is an ordered 4-step axis.
+    Levels (4,4,4) give 64 codes. There is no codebook to collapse and no
+    commitment loss.
     """
 
     def __init__(self, levels):
@@ -187,7 +172,7 @@ def load(ckpt, vocab, dev, weights="ema", max_len=60):
     """Build the generator from a checkpoint. Returns (model in eval mode, step, training args).
 
     `weights` picks the exponential moving average (default) or the raw weights.
-    Works on full training checkpoints and on the slim files in weights/.
+    Accepts training checkpoints and the slim files in weights/.
     """
     s = torch.load(ckpt, map_location=dev, weights_only=False)
     a = s["args"]

@@ -1,7 +1,7 @@
-"""Fixed-length clips from the packed multi-skeleton store (src/pack_unified.py).
+"""Fixed-length clips from the packed multi-skeleton store.
 
-A clip is CLIP frames of one sequence, canonicalised to its first frame (root at
-the xz origin, facing +z), with the skeleton it was performed on:
+The store is built by make_dataset/make_dataset.py. A clip is CLIP frames of one
+sequence, moved so that frame 0 has the root at the xz origin facing +z:
 
     x         [T,J,9]  per-joint token: 6D local rotation, plus root translation
                        in the last three channels of joint 0 (zero elsewhere)
@@ -14,7 +14,7 @@ the xz origin, facing +z), with the skeleton it was performed on:
     contacts  [T,4]    foot contact labels
     dataset   scalar   index into DATASETS
 
-Features are normalised with pooled statistics; `denorm` undoes it.
+Features are normalised with statistics pooled over the training split.
 """
 import json, os
 
@@ -24,8 +24,7 @@ from torch.utils.data import Dataset
 
 CLIP = 60
 DATASETS = ["aistpp", "finedance", "motorica", "lafan1", "100style"]
-# Sampling weights. 100STYLE is 40% of the hours but one actor walking, so
-# datasets are drawn with fixed weights that favour dance, not by size.
+# Sampling weights that favour dance. By size, 100STYLE (one actor walking) would dominate.
 WEIGHTS = {"aistpp": 0.22, "finedance": 0.26, "motorica": 0.20, "lafan1": 0.14, "100style": 0.18}
 
 
@@ -93,8 +92,8 @@ class Clips(Dataset):
         root = np.array(s.root[a:a + CLIP])                  # [T,3]
         off = s.sk["offsets"][i]
 
-        # Canonicalise: face +z at frame 0. Both hips are children of the root in
-        # every skeleton, so the facing direction needs only the root rotation.
+        # Face +z at frame 0. Both hips are children of the root in every skeleton,
+        # so the facing direction needs only the root rotation.
         R0 = _rot_of_6d(rot[:, 0].astype(np.float64))        # [T,3,3]
         lh, rh = s.sk["hips"][i]
         across = R0[0] @ (off[lh] - off[rh]).astype(np.float64)
@@ -134,9 +133,8 @@ def rotation_6d_to_matrix(d6):
 def decode(x, stats, offsets, parents):
     """Normalised tokens [B,T,J,9] -> joint positions [B,T,J,3] in metres.
 
-    Forward kinematics with a different skeleton per batch element. Parents
-    precede children in every dataset, so one pass over the joint index works;
-    each joint looks up its own parent's transform.
+    Forward kinematics with a different skeleton per batch element. One pass
+    works because parents precede children in every dataset.
     """
     rot = x[..., :6] * stats["rot_std"] + stats["rot_mean"]
     root = x[:, :, 0, 6:] * stats["trans_std"] + stats["trans_mean"]

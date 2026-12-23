@@ -1,25 +1,17 @@
 """Do latent actions transfer between bodies?
 
-The claim under test: a latent action means the same move whichever skeleton it
-is read from or played on. Read the four actions of a real clip on skeleton A,
-generate with them on a DIFFERENT skeleton B (taken from another dataset), and
-ask whether the output moves the way the source clip did.
+Read the actions of a real clip on skeleton A, generate with them on skeleton B, and
+ask whether the output moves the way the source did. No paired ground truth exists,
+so the score is the rank correlation, across clips, between the source's and the
+output's value of each kinematic dial (dials are normalised by body size).
 
-There is no paired ground truth (nobody performed the same move on both
-bodies), so agreement is measured with the five kinematic dials, which are
-normalised by each body's own size: energy, travel, level, reach, upper/lower.
-For each dial, the rank correlation across clips between the SOURCE clip's value
-and the OUTPUT's value.
-
-    actions         the real test: source actions, target body
+    actions         source actions, target body
     wrong actions   another clip's actions, target body     -> should be ~0
     no actions      target body only                        -> should be ~0
     same body       source actions, source body             -> the ceiling
 
-Cells cover seen -> seen bodies, seen -> Motorica (the generator on a body it
-may never have trained on) and Motorica -> seen (the action encoder reading a
-body it may never have trained on). Run it on the model that held Motorica out
-and on the model that trained on it; the gap is the cost of zero-shot.
+Compare a checkpoint that held Motorica out with one that trained on it to get the
+cost of an unseen skeleton.
 
     python experiments/transfer.py --ckpt runs/sf_loo/last.pt
 """
@@ -30,7 +22,7 @@ import torch
 from scipy.stats import spearmanr
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))   # shared library modules
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 import train as st
 from dataset import CLIP, Clips, Store, decode
 from model import load

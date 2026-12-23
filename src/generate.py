@@ -6,36 +6,25 @@
 
     python src/generate.py "krump dance, very fast, low" --seconds 8
     python src/generate.py "a tired robot warming up, then dancing hard" --plan --skeleton motorica
-    python src/generate.py --reference aistpp:5 --skeleton lafan1        # play a real clip's actions on another body
+    python src/generate.py --reference aistpp:5 --skeleton lafan1
+    python src/generate.py --no-actions --between aistpp:1:60 --seed 3
     python src/generate.py "house dance, fast" --music aistpp:mHO0 --beat-mix 0.2
-    python src/generate.py --no-actions --between aistpp:1:60 --seed 3          # in-between two real poses
 
---between does in-betweening instead: the first and last frames of one 2-second
-window are taken from a real clip, and the generator fills the middle. The
-keyframes land exactly, by construction. Different --seed values give different
-in-betweens for the same two poses.
+Latent actions come from exactly one of:
+    a prompt       written by the prior (src/language.py); --plan first rewrites a
+                   free-form instruction into the caption vocabulary
+    --reference    read from a real clip, then played on any skeleton
+    --no-actions   none: the generator moves freely
 
-Where the latent actions come from (exactly one):
-    a prompt       written by the language-model prior (src/lm.py). With
-                   --plan, a frozen copy of the language model first rewrites a
-                   free-form instruction into the caption vocabulary.
-    --reference    read from a real clip by the action encoder, then played on
-                   whatever skeleton is asked for: motion transfer between bodies.
-    --no-actions   none: the generator moves freely.
+--between fills one 2-second window between two real poses. --music mixes the
+track's beat phase into the starting noise (see experiments/music.py).
 
-Clips longer than 2 seconds are generated window by window. The last OVERLAP
-frames of one window are the first frames of the next, given as keyframes; the
-keyframe bridge (src/bridge.py) makes them exact, so the windows join
-without a seam and nothing is blended. Each window is generated in its own
-coordinates (start at the origin, facing +z) and placed in the world afterwards.
+Longer clips are chained: the last OVERLAP frames of a window are exact keyframes
+for the next (the bridge in src/train.py). Each window is generated in its own
+coordinates and then placed in the world.
 
---music shapes the starting noise with the track's beat phase (see
-experiments/sound_noise.py): no training, one knob (--beat-mix) for how strongly
-the motion follows the beat. About 0.2 matched real dance in the experiment.
-
-Writes an .npz with world-space joints [N,J,3] at 30 fps, the skeleton, the
-captions and the latent actions, and prints for each window the manner words
-that were asked for next to the ones measured on the result.
+Writes an .npz with world-space joints [N,J,3] at 30 fps, the skeleton, captions
+and actions, and prints the manner words asked for next to those measured.
 """
 import argparse, json, os, sys
 
@@ -176,8 +165,8 @@ def main():
         args.seconds = CLIP / 30
     n_frames = W * CLIP - (W - 1) * OVERLAP
 
-    # ---- 1. captions -> latent actions (before the generator is loaded: the
-    #         language model needs most of a 16 GB card to itself)
+    # ---- 1. captions -> latent actions, before the generator is loaded: the language
+    #         model needs most of a 16 GB card
     lines, ids = [None] * W, None
     if args.prompt:
         lines = [args.prompt] * W

@@ -1,20 +1,7 @@
 """Kinematics: the band-limiting filter, the five dials, and the words for them.
 
-Three things that belong together, because each is defined in terms of the one
-before it.
-
-FILTER. Real dance motion is essentially band-limited: 99.9% of its position
-power is below 4 Hz and only 0.02% above 6 Hz, while generated motion carries
-20-300x more high-frequency power than that. Velocity, acceleration and jerk
-weight the spectrum by w^2, w^4, w^6, so anything built on unfiltered finite
-differences measures the generator's jitter, not the choreography. Positions are
-therefore low-passed ONCE (zero-phase 4th-order Butterworth at 6 Hz, the
-standard biomechanics choice) before any differencing.
-
-DIALS. Five plain kinematic statistics of a 2-second clip, for any skeleton:
-joints are addressed by canonical NAME, using only joints every dataset has, and
-lengths are divided by the body's own size, so a value means the same thing on
-SMPL, LaFAN1, 100STYLE or Motorica bodies.
+The dials are statistics of a 2-second clip, using only joints that every dataset has
+and lengths divided by body size:
 
     energy   RMS body-relative, yaw-removed joint speed        [heights/s]
     travel   mean horizontal pelvis speed                      [heights/s]
@@ -22,19 +9,13 @@ SMPL, LaFAN1, 100STYLE or Motorica bodies.
     reach    mean wrist/ankle distance from the pelvis         [heights]
     updown   upper vs lower body share of kinetic energy       [-1, 1]
 
-They are LMA-inspired proxies, not Laban Effort factors. make_dataset.py
-measures them on every training window and stores percentile tables.
+Positions are low-passed before differencing, or the dials would measure jitter.
+Callers rank `level` within each dataset, because it still depends on where a skeleton
+places its pelvis joint.
 
-CAPTIONS. No dataset here has free-text descriptions, so the training text is
-built from what is known for every window: WHAT it is (the label the dataset
-ships with: a dance genre, a walking style, a LaFAN1 theme; about 850 phrases)
-and HOW it is done (each dial's percentile as a graded manner word; a dial in
-the middle of its range says nothing and is omitted).
+A caption is the dataset's label plus a phrase for each dial outside its middle range:
 
     "popping dance, fast, low to the ground, limbs stretched wide"
-
-`level` is ranked within its own dataset by the caller: skeletons place the
-pelvis joint differently, so across datasets it partly measures the body.
 """
 import re
 
@@ -47,7 +28,7 @@ FILTER_ORDER = 4
 NAMES = ["energy", "travel", "level", "reach", "updown"]
 
 
-# ------------------------------------------------------------------ filter
+# ---- filter
 def lowpass(x, cutoff=CUTOFF_HZ, fps=FPS, order=FILTER_ORDER, axis=0):
     """Zero-phase Butterworth low-pass on positions."""
     x = np.asarray(x, np.float64)
@@ -61,10 +42,9 @@ def lowpass(x, cutoff=CUTOFF_HZ, fps=FPS, order=FILTER_ORDER, axis=0):
     return sosfiltfilt(sos, x, axis=axis, padlen=padlen)
 
 
-# ------------------------------------------------------------------- dials
-# Wrists, ankles, toes and hands are left out of the articulation sums, as in the
-# original: AIST++ has their rotations frozen. Spine joints beyond the second are
-# left out because not every skeleton has them.
+# ---- dials
+# Left out: wrists, ankles, toes and hands, whose rotations are frozen in AIST++, and
+# spine joints beyond the second, which not every skeleton has.
 UPPER = ["spine1", "spine2", "neck", "head", "l_collar", "r_collar",
          "l_shoulder", "r_shoulder", "l_elbow", "r_elbow"]
 LOWER = ["l_hip", "r_hip", "l_knee", "r_knee"]
@@ -75,10 +55,9 @@ WINDOW, STRIDE = 60, 15
 def body_height(names, parents, offsets):
     """(standing height, leg length) in metres.
 
-    Height is pelvis-to-head plus pelvis-to-ankle bone length. Leg length is the
-    pelvis-to-ankle part alone; pelvis height is divided by it, not by height,
-    because datasets place the pelvis joint differently along the trunk and
-    dividing by full height would make `level` a property of the skeleton.
+    Height is pelvis-to-head plus pelvis-to-ankle bone length; leg length is the
+    second part alone. `level` is divided by leg length because datasets place the
+    pelvis joint at different points along the trunk.
     """
     bone = np.linalg.norm(offsets, axis=-1)
 
@@ -96,8 +75,7 @@ def descriptors(joints, names, height, leg):
     """Raw dial vector for one clip or a batch of clips.
 
     joints [..., T, J, 3], positions in metres with the floor at y = 0 -> [..., 5].
-    Any leading dimensions are clips measured independently, so every window of
-    a sequence can be measured in one call.
+    Leading dimensions are independent clips.
     """
     idx = lambda ns: [names.index(n) for n in ns]
     p = lowpass(np.asarray(joints, np.float64), axis=-3)
@@ -129,7 +107,7 @@ def percentile(raw, quantiles):
                      for k in range(len(NAMES))], -1)
 
 
-# ---------------------------------------------------------------- captions
+# ---- captions
 # Percentile bin edges -> (very low, low, [middle omitted], high, very high)
 EDGES = (0.12, 0.35, 0.65, 0.88)
 MANNER = {

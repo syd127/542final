@@ -1,21 +1,13 @@
 """Is the generator time-shift equivariant?
 
-If a map f commutes with a symmetry g (f(g x) = g f(x)), then any input that g
-leaves unchanged gives an output that g leaves unchanged. So a starting noise
-that repeats every beat would give a motion that repeats every beat, exactly,
-provided the generator commutes with time shifts. This measures how far it is
-from that.
-
-For held-out clips: sample from noise x0 with latent actions c, then sample
-again from the SAME noise and actions rolled by d frames (circularly, d a
-multiple of the 15-frame action chunk so the actions roll cleanly). A perfectly
-equivariant generator returns the first result rolled by d.
+If it were, starting noise that repeats every beat would give motion that repeats
+every beat. For held-out clips, sample from noise x0 with actions c, then again
+with both rolled circularly by d frames (a multiple of the 15-frame action chunk):
 
     error = |f(roll x0, roll c) - roll f(x0, c)| / |f(x0', c) - f(x0, c)|
 
-measured on the joint rotations (root position is clip-relative and is left
-out). 0 = perfectly equivariant; 1 = the roll changes the motion as much as a
-completely different noise sample would.
+on joint rotations only, since root position is clip-relative. 0 is exact; 1 means
+the roll changes the motion as much as a new noise sample x0' would.
 
     python experiments/equivariance.py --ckpt runs/sf_loo/last.pt
 """
@@ -25,7 +17,7 @@ import torch
 from torch.utils.data import DataLoader
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))   # shared library modules
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 import train as st
 from music import integrate
 from dataset import DATASETS, Clips, Store
@@ -59,7 +51,6 @@ def main():
                 rolled = integrate(model, x0.roll(d, 1), b, codes.roll(d // CHUNK, 1),
                                    args.steps, False)[..., :6]
                 err = (((rolled - base.roll(d, 1)) ** 2) * fm).sum((1, 2, 3)).sqrt() / scale
-                # reference: same roll of the noise WITHOUT rolling the answer = how much a roll moves things at all
                 for ds in b["dataset"].unique().tolist():
                     acc.setdefault((ds, d), []).append(err[b["dataset"] == ds].float().cpu())
     print(f"generator step {step} | equivariance error under a circular time shift "

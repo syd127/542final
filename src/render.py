@@ -3,13 +3,9 @@
     python src/render.py results/a.npz results/b.npz --labels "prompt A" "prompt B" --out docs/demo.gif
     python src/render.py results/x.npz --real aistpp:1:0 --labels "real clip" "generated" --out docs/x.gif
 
-Inputs are the .npz files written by src/generate.py (world-space `joints`
-[N,J,3] in metres with y up, `parents`, `names`). `--real dataset:index:start`
-adds a panel with a real clip from the training store, placed first.
-
-All panels share one scale, and each keeps a fixed camera over its own floor
-area, so travelling shows as travelling. Left limbs are drawn in one colour and
-right limbs in another. GIF uses Pillow, and MP4 requires FFmpeg.
+Inputs are .npz files written by src/generate.py. `--real dataset:index:start`
+adds a panel with a real clip, placed first. Panels share one scale, and each
+camera is fixed, so travelling is visible. GIF uses Pillow; MP4 requires FFmpeg.
 """
 import argparse, json, os
 
@@ -67,7 +63,7 @@ def main():
         ap.error("Output frame rate must be positive")
     step = max(1, round(30 / args.fps))
 
-    # one scale for every panel: the largest floor extent, and at least a body height
+    # one scale for every panel, set by the largest floor extent
     half = max(max(np.ptp(J[:, 0, 0]), np.ptp(J[:, 0, 2])) for J, _, _ in panels) / 2 + 0.7
     half = max(half, 1.3)                          # never closer than a body length either side
     top = max(J[..., 1].max() for J, _, _ in panels) + 0.1
