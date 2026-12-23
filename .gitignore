@@ -34,6 +34,3 @@ results/
 # SMPL body model (license-restricted, do not commit)
 SMPL_python_*
 *.pkl
-
-# LaTeX output for the paper build
-/paper/.build/

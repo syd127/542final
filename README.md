@@ -306,8 +306,7 @@ Things that cost time to find out:
 | `make_dataset/` | `download.sh` fetches the datasets and the pretrained language model; `make_dataset.py` builds the training store |
 | `src/` | `model.py` (the generator), `dataset.py` (clips with their skeletons), `train.py` (both training stages), `kinematics.py` (filter, dials, captions), `language.py` (latent-action extraction, the prior, the planner), `generate.py` (prompt to motion), `render.py` (motion to GIF), `tokenizer.py` (the reconstruction-tokenizer baseline), and the job chains |
 | `experiments/` | Studies and evaluation scripts; see [experiments/README.md](experiments/README.md). External baselines (EDGE, Bailando, MDM, T2M-GPT, MotionGPT, tokenizers) are in `experiments/external/` |
-| `paper/` | LaTeX source for the report; see [docs/paper-workflow.md](docs/paper-workflow.md) |
-| `docs/` | Demo animations, the method diagram and the script that draws it, [evaluation tables and figures](docs/evaluation/README.md), and [historical results](docs/history.md) |
+| `docs/` | The [paper](docs/RhythmFlow.pdf), demo animations, the method diagram and the script that draws it, [evaluation tables and figures](docs/evaluation/README.md), and [historical results](docs/history.md) |
 | `weights/` | `generator.pt`, `prior.pt`, and the pretrained `Phi-4-mini-instruct/`. Not in git |
 | `data/` | `raw/` as downloaded, `processed/` as built. Not in git |
 
