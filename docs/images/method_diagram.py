@@ -2,6 +2,7 @@
 
     python docs/images/method_diagram.py            # draw from docs/images/method_assets.npz
     python docs/images/method_diagram.py --collect  # rebuild that file first (needs results/ and data/)
+    python docs/images/method_diagram.py --fonts D  # use the Inter-*.ttf files in folder D for the text
 
 --collect reads this clip:
     python src/generate.py "a tired robot warming up, then dancing hard" --plan --out results/prompt_test/robot_plan.npz
@@ -15,13 +16,16 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib import font_manager
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon, Rectangle
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "src"))
+import render
 ASSETS = os.path.join(HERE, "method_assets.npz")
-INK, MUTED, LINE = "#22262d", "#5b6470", "#9aa3af"
-BLUE_FILL, BLUE, AMBER_FILL, AMBER, DARK, CARD, BAND = "#e6f0f8", "#2e86ab", "#fdf3de", "#d99a2b", "#22262d", "#f1f3f5", "#f7f8fa"
-LEFT, RIGHT = "#d1495b", "#2e86ab"
+INK, MUTED, LINE = "#343a46", "#6b7482", "#a9b2bf"
+BLUE_FILL, BLUE, AMBER_FILL, AMBER, CARD, BAND = "#eaf4fb", "#2684be", "#fef6e4", "#e09826", "#f5f7f9", "#f8f9fb"
+GREY = (128, 138, 153)
 HALF = 7 + 15 * np.arange(16)                      # the middle frame of each half-second chunk
 
 
@@ -49,7 +53,14 @@ A = np.load(ASSETS)
 SMPL = (A["robot_parents"], [str(n) for n in A["robot_names"]])
 rng = np.random.default_rng(3)
 
-fig = plt.figure(figsize=(13, 9.3), dpi=160)
+if "--fonts" in sys.argv:
+    folder = sys.argv[sys.argv.index("--fonts") + 1]
+    for f in os.listdir(folder):
+        if f.startswith("Inter-"):
+            font_manager.fontManager.addfont(os.path.join(folder, f))
+    plt.rcParams["font.family"] = ["Inter", "DejaVu Sans"]
+DPI = 220
+fig = plt.figure(figsize=(13, 9.3), dpi=DPI)
 
 
 def axes(y0, y1, bottom):
@@ -85,24 +96,35 @@ def head(x, y, s, more=""):
         ax.annotate("  " + more, xy=(1, 0), xycoords=t, fontsize=8.5, color=MUTED, va="bottom", zorder=6)
 
 
-def body(pose, skeleton, ox, oy, scale, colour=None, lw=1.6, alpha=1.0, dots=False, yaw=0.6, spine=INK,
-         left=LEFT, right=RIGHT):
-    """One stick figure: a three-quarter view, the root standing over (ox, oy)."""
+def body(pose, skeleton, ox, oy, scale, colour=None, alpha=1.0, yaw=0.6, fat=1.35, skull=True):
+    """One shaded skeleton from src/render.py: the root stands over (ox, oy), `scale` units to the metre."""
     parents, names = skeleton
-    p = np.asarray(pose, np.float64)
-    x = (p[:, 0] - p[0, 0]) * np.cos(yaw) + (p[:, 2] - p[0, 2]) * np.sin(yaw)
-    X, Y = ox + x * scale, oy + p[:, 1] * scale
-    for j in range(1, len(parents)):
-        c = colour or (left if names[j].startswith("l_") else right if names[j].startswith("r_") else spine)
-        q = int(parents[j])
-        ax.plot([X[j], X[q]], [Y[j], Y[q]], color=c, lw=lw, alpha=alpha, solid_capstyle="round", zorder=4)
-    if dots:
-        ax.scatter(X, Y, s=7, color=colour or INK, zorder=5, linewidths=0)
+    p = np.asarray(pose, np.float64) - np.asarray(pose[0], np.float64) * [1, 0, 1]
+    items = [(a, b, ra * fat, rb * fat, colour or c) for a, b, ra, rb, c in render.shapes(p, parents, names)]
+    if "head" in names:                             # the last item is the head, already full size
+        a, b, ra, rb, c = items.pop()
+        if skull:
+            items.append((a, b, ra / fat, rb / fat, c))
+    view, k = render.camera(-yaw), 2                # k: supersampling
+    pts = np.concatenate([[a, b] for a, b, *_ in items]) @ view.T
+    x0, y0 = pts[:, :2].min(0) - 0.15
+    x1, y1 = pts[:, :2].max(0) + 0.15
+    px = scale * DPI / 10 * k                       # pixels per metre
+    size = (int((y1 - y0) * px), int((x1 - x0) * px), 3)
+    on = [render.solid(np.full(size, v, np.float32), items, view, px, (-x0 * px, y1 * px)) for v in (255.0, 0.0)]
+    cover = 1 - (on[0] - on[1])[..., :1] / 255      # drawn on white and on black, which gives the coverage
+    rgba = np.concatenate([on[1] / 255, cover], -1)
+    h, w = size[0] // k * k, size[1] // k * k
+    rgba = rgba[:h, :w].reshape(h // k, k, w // k, k, 4).mean((1, 3))
+    rgba[..., :3] /= np.maximum(rgba[..., 3:], 1e-6)
+    rgba[..., 3] *= alpha
+    ax.imshow(np.clip(rgba, 0, 1), extent=(ox + x0 * scale, ox + (x0 + w / px) * scale, oy + (y1 - h / px) * scale, oy + y1 * scale),
+              zorder=4, aspect="auto", interpolation="antialiased")
 
 
 def code_colour(c):
     """A code is three digits in base 4 (the FSQ levels); use them as its colour."""
-    return 0.36 + 0.2 * np.array([c % 4, c // 4 % 4, c // 16 % 4])
+    return 0.46 + 0.17 * np.array([c % 4, c // 4 % 4, c // 16 % 4])
 
 
 def codes(ids, x, y, w, h, gap=0.5, size=8.0):
@@ -167,7 +189,7 @@ for a, b in ((24.6, 28.4), (71.6, 75.4), (91.6, 95.9)):
 # way in 2: a real clip -> action encoder
 head(2, 81.3, "Real clip", "any body")
 for k, pose in enumerate(A["real"]):
-    body(pose, (A["real_parents"], [str(n) for n in A["real_names"]]), 6 + k * 8.9, 68.4, 5.6, colour=MUTED, lw=1.5)
+    body(pose, (A["real_parents"], [str(n) for n in A["real_names"]]), 6 + k * 8.9, 68.6, 6.0, colour=GREY)
 ax.plot([2.5, 71.5], [68.3, 68.3], color=LINE, lw=0.8, zorder=2)
 head(76, 81.3, "Action encoder")
 funnel(76, 68.6, 15, 11.9)
@@ -182,8 +204,7 @@ head(2, 64.0, "Also given")
 panel(2, CY, 19.5, CH, CARD)
 text(3.3, 61.1, "Skeleton", 10, INK, weight="bold")
 for k, b in enumerate(("100style", "lafan1", "motorica")):
-    body(A[b][0], (A[f"{b}_parents"], [str(n) for n in A[f"{b}_names"]]), 5.6 + k * 6.2, 45.4, 5.0, colour=INK,
-         lw=1.3, dots=True, yaw=0.25)
+    body(A[b][0], (A[f"{b}_parents"], [str(n) for n in A[f"{b}_names"]]), 5.6 + k * 6.2, 45.6, 6.6, yaw=0.25)
     text(5.6 + k * 6.2, 43.5, f"{len(A[f'{b}_parents'])} joints", 7.4, MUTED, ha="center")
 
 panel(23.5, CY, 19.5, CH, CARD)
@@ -195,7 +216,7 @@ pick = rng.integers(0, 60, 420)
 ax.scatter(xs[pick] + rng.normal(0, 0.1, 420), 50.3 + np.clip(rng.normal(0, 0.5, 420), -1, 1) * 4.6 * w[pick],
            s=2.2, color=AMBER, alpha=0.8, linewidths=0, zorder=3)
 for k in (0, 1):
-    body(A["keys"][k], SMPL, xs[-k], 45.4, 5.2, lw=1.5, yaw=0.25)
+    body(A["keys"][k], SMPL, xs[-k], 45.6, 6.6, yaw=0.25)
 text(33.25, 43.5, "noise is zero on them", 7.4, MUTED, ha="center")
 
 panel(45, CY, 19.5, CH, CARD)
@@ -213,18 +234,17 @@ text(54.75, 43.0, "beats", 7.4, MUTED, ha="center")
 arrow((65.1, 52.2), (68.1, 52.2))
 
 # the generator: noise flows into motion
-panel(68.5, CY, 60.7, CH, DARK)
-text(70.3, 61.0, "Generator", 11.5, "white", weight="bold")
-text(83.6, 60.9, "flow matching, one token per joint per frame", 8.5, "#c9ced6")
+panel(68.5, CY, 60.7, CH, BLUE_FILL, BLUE)
+text(70.3, 61.0, "Generator", 11.5, INK, weight="bold")
+text(83.6, 60.9, "flow matching, one token per joint per frame", 8.5)
 pose = A["robot"][11].astype(np.float64)
 for k, s in enumerate(np.linspace(0, 1, 6)):
     mixed = s * pose + (1 - s) * (np.array([pose[0, 0], 0.9, pose[0, 2]]) + rng.normal(0, 0.42, pose.shape))
     mixed[0, [0, 2]] = pose[0, [0, 2]]
-    body(mixed, SMPL, 76 + k * 9.3, 45.2, 5.9, lw=1.5, alpha=0.45 + 0.55 * s, dots=s < 0.7, spine="#f1f3f5",
-         left="#f08a97", right="#7cc4e0", colour="#aeb5bf" if s < 0.15 else None)
-arrow((75, 43.4), (124, 43.4), "#8b93a0", lw=1.2)
-text(71.2, 43.4, "noise", 7.8, "#c9ced6")
-text(124.6, 43.4, "motion", 7.8, "#c9ced6")
+    body(mixed, SMPL, 76 + k * 9.3, 45.4 if k else 47.6, 6.6 if k else 5.4, alpha=0.5 + 0.5 * s, colour=GREY if s < 0.15 else None, skull=s > 0.7)
+arrow((75, 43.4), (124, 43.4), LINE, lw=1.2)
+text(71.2, 43.4, "noise", 7.8)
+text(124.6, 43.4, "motion", 7.8)
 arrow((111.75, 67.2), (111.75, 63.4), AMBER, lw=1.9)
 
 # ---- training
@@ -235,16 +255,15 @@ text(17.5, 7.5, "three stages, no retargeting", 9.5)
 
 head(2.6, 2.4, "1  Generator and action encoder, together")
 for k, b in enumerate(("real", "100style", "lafan1", "motorica")):
-    body(A[b][0 if b != "real" else 1], (A[f"{b}_parents"], [str(n) for n in A[f"{b}_names"]]), 4.6 + k * 3.7, -12.6, 3.6,
-         colour=MUTED, lw=1.1, yaw=0.3)
+    body(A[b][0 if b != "real" else 1], (A[f"{b}_parents"], [str(n) for n in A[f"{b}_names"]]), 4.6 + k * 3.7, -12.6, 4.2, colour=GREY, yaw=0.3)
 arrow((17.6, -9.4), (19.6, -9.4))
 funnel(20, -12.2, 5, 5.6)
 arrow((25.4, -9.4), (27.4, -9.4), AMBER)
 codes(A["codes"][2], 27.8, -10.3, 1.7, 1.8, gap=0.2, size=0)
 arrow((35.7, -9.4), (37.7, -9.4), AMBER)
-panel(38.1, -12.0, 4.6, 5.2, DARK, r=0.7, z=3)
+panel(38.1, -12.0, 4.6, 5.2, BLUE_FILL, BLUE, r=0.7, z=3)
 arrow((43.1, -9.4), (45.1, -9.4))
-body(A["robot"][9], SMPL, 47.2, -12.6, 3.6, lw=1.2, yaw=0.3)
+body(A["robot"][9], SMPL, 47.2, -12.6, 4.2, yaw=0.3)
 text(4.0, -1.2, "45 hours, five datasets, each on its own skeleton", 8)
 
 head(52.5, 2.4, "2  Keyframe bridge")
