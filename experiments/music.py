@@ -1,31 +1,15 @@
 """Three ways of making generated motion follow music, and how each was measured.
 
-    python experiments/music.py noise   --ckpt weights/generator.pt     # sound-shaped noise: works
-    python experiments/music.py steer   --ckpt weights/generator.pt     # noise optimisation / phase alignment: does not hold up
-    python experiments/music.py adapter --ckpt runs/sf_loo/last.pt --out runs/music   # trained audio input: no effect
+    python experiments/music.py noise   --ckpt weights/generator.pt
+    python experiments/music.py steer   --ckpt weights/generator.pt
+    python experiments/music.py adapter --ckpt runs/sf_loo/last.pt --out runs/music
 
-All three hold the latent actions fixed (read from a real clip) and change only
-the music, then ask whether the motion locks to the track it was given and not
-to another one. "Lock" is measured on the bounce (pelvis vertical velocity)
-averaged around each music beat, which separates right from wrong music 2.4-4.5x
-on real dance; the standard beat alignment score separates them by 0.01-0.02
-and is not used.
+noise     mixes a fixed random projection of the audio into the starting noise
+steer     optimises the starting noise, or delays each window, to match the beat
+adapter   trains a per-frame audio input on the generator
 
-NOISE (the one that works). The starting noise is partly computed from the
-audio: features through a fixed random projection, mixed with ordinary noise.
-Nothing is trained or optimised. Smooth beat-phase channels at about 20% of the
-noise bring bounce and foot locking to real-dance levels for whichever track
-shaped the noise, at the cost of rougher motion; all audio features at 30% make
-the motion's self-similarity follow the music's.
-
-STEER. Optimises the starting noise (or delays each window) to raise the
-beat-synchronous amplitude of the bounce. The score rises, but a control shows
-real motion delayed to fit the WRONG track scores as high, the feet and body do
-not follow, and the motion moves by under a centimetre: the score is being
-gamed, not the dance retimed.
-
-ADAPTER. A zero-initialised per-frame audio input trained on top of the
-generator, frozen or unfrozen. Music has no measurable effect on timing.
+Each holds the latent actions fixed, changes only the music, and measures whether the
+motion's bounce (pelvis vertical velocity) locks to the given track and not to another.
 """
 import argparse, os, sys, time
 from types import SimpleNamespace
@@ -44,10 +28,7 @@ from language import MUSIC, beat_features
 from model import CHUNK, load, sinusoidal
 
 
-
-# ======================================================================
-# shared: music clips, bounce, locking; the trained adapter
-# ======================================================================
+# ---- shared: music clips, bounce, locking; the trained adapter
 BEAT, AUDIO_DIM = 34, 39
 LAGS = np.arange(-10, 11)
 
@@ -329,9 +310,7 @@ def adapter_main():
     print(f"saved {args.out}/music.pt")
 
 
-# ======================================================================
-# steering by noise optimisation and by phase alignment
-# ======================================================================
+# ---- steering by noise optimisation and by phase alignment
 SIN, COS = 37, 38          # beat-phase channels of the audio features
 
 
@@ -405,14 +384,11 @@ def shift_frames(x, delta):
 
 @torch.no_grad()
 def phase_align(x, batch, stats, audio, max_shift=8):
-    """Signal-processing alternative to optimisation: a discrete phase-locked loop.
+    """Delay each window by up to max_shift frames so all share one beat phase.
 
-    Each window already bounces; what generated motion lacks is a COMMON phase
-    across windows. By the shift theorem a delay of d frames turns the phase of a
-    component at the beat frequency by 2*pi*d/period. So: measure each window's
-    phase against the beat, and delay each window by the few frames (at most
-    half a beat) that bring it to the sequence's common phase. No network passes,
-    no gradients, and the poses themselves are untouched, only their timing.
+    Generated windows already bounce but lack a common phase. This measures each
+    window's phase against the beat and shifts it to the sequence's common phase.
+    Only timing changes; there are no network passes or gradients.
     """
     v = bounce_signal(decode(x, stats, batch["offsets"], batch["parents"]))
     s, c = audio[:, 1:-1, SIN], audio[:, 1:-1, COS]
@@ -591,9 +567,7 @@ def steer_main():
     print("\n* held out of training")
 
 
-# ======================================================================
-# sound-shaped noise
-# ======================================================================
+# ---- sound-shaped noise
 BEAT_CHANNELS = [35, 36, 37, 38]        # time since / until a beat, sin and cos of beat phase
 RAMP_CHANNELS = [35, 36]                # sawtooth ramps: they jump at every beat
 PHASE_CHANNELS = [37, 38]               # smooth sinusoids at the beat rate
@@ -667,8 +641,8 @@ def noise_main():
     for a in args.mix:
         variants += [(f"all{a}A", f"all features, {a:.1f}, track A", proj_all, a, "A"),
                      (f"all{a}B", f"all features, {a:.1f}, track B", proj_all, a, "B")]
-    # The ramps jump at every beat, so locking from them could be a twitch on the beat
-    # and not a rhythm. The smooth phase channels alone separate the two.
+    # The ramps jump at every beat, so they could cause a twitch and not a rhythm.
+    # The smooth phase channels alone tell the two apart.
     for a in args.beat_mix:
         variants += [(f"phase{a}A", f"smooth beat phase, {a:.2f}, track A", proj_phase, a, "A"),
                      (f"phase{a}B", f"smooth beat phase, {a:.2f}, track B", proj_phase, a, "B")]

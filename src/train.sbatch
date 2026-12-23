@@ -15,14 +15,10 @@
 #   sbatch src/train.sbatch sf_loo 400000 --exclude motorica                    # stage 1
 #   sbatch src/train.sbatch bridge_loo 100000 --bridge-from runs/sf_loo/last.pt # stage 2
 #
-# One-hour jobs backfill far sooner than long ones, so each job trains until
-# shortly before its wall limit and hands off to a successor queued with
-# afterany BEFORE training starts. The chain therefore survives a crash, an OOM,
-# a node failure or a timeout, resuming from the last checkpoint. The successor
-# is submitted under this job's own account, and every argument is replayed.
-#
-# Two guards stop runaways: a job that starts at the step target exits without a
-# successor, and a job that finds no progress since the previous job stops.
+# One-hour jobs backfill sooner than long ones. Each job queues its successor
+# (afterany, same account and arguments) BEFORE it starts training, so the chain
+# survives crashes and timeouts and resumes from the last checkpoint. The chain
+# ends at the step target, or when a job finds no progress since the previous one.
 #
 # To stop by hand: scancel the queued successor, or  touch runs/<run>/STOP
 set -uo pipefail

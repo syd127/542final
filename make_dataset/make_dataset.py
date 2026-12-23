@@ -7,34 +7,30 @@ Run from the repository root, on a compute node (it is CPU-heavy):
 
 Steps, each reading what the previous ones wrote:
 
-    aistpp   AIST++: stitch the windowed mirror into full sequences (verified
-             bit for bit against the official release where that exists), then
+    aistpp   AIST++: stitch the windowed mirror into full sequences, then
              rotations, forward kinematics, floor alignment and foot contacts
     audio    35-d audio features at 30 fps for AIST++, FineDance and Motorica
-    unify    all five datasets into one per-joint format, WITHOUT retargeting:
-             each keeps its own skeleton, with joints renamed to a shared
-             vocabulary, units in metres, y up, floor at 0, 30 fps, no fingers
+    unify    all five datasets into one per-joint format, WITHOUT retargeting: own
+             skeletons, shared joint names, metres, y up, floor at 0, 30 fps, no fingers
     pack     flat memory-mappable arrays plus index.json with labels and splits
     dials    the five kinematic dials for every 2-second window
-    check    report: is the audio aligned, and is there beat timing in the motion
+    check    report whether the audio is aligned and the motion has beat timing
 
-`pack` refuses to overwrite an existing store unless --force is given. Training
-jobs memory-map those arrays, so NEVER use --force while a job is training.
+`pack` overwrites an existing store only with --force. Training jobs memory-map
+those arrays, so NEVER use --force while a job is training.
 
-SPLITS (assigned in `pack`). A split never cuts inside a sequence, and for the
-music datasets never inside a music track.
+SPLITS (assigned in `pack`) never cut inside a sequence, nor inside a music track.
 
-    motorica   held out COMPLETELY: no training split. Unseen skeleton, dancers
-               and music. A few sequences are tagged val for monitoring.
+    motorica   no training split; split by song, a few sequences are val
     aistpp     official cross-modal train / val / test (no shared music)
     finedance  official cross-genre test list; ~4% of the rest is val
-    lafan1     subject 5 is test, the standard benchmark split; ~4% val
-    100style   10% of styles are test, ~4% val (single actor, no standard split)
+    lafan1     subject 5 is test, the benchmark split; ~4% val
+    100style   10% of styles are test, ~4% val (no standard split)
 
-`--holdout` with no names gives Motorica a training split instead.
+`--holdout` with no names gives Motorica a training split.
 
-Rotations stay relative to each dataset's own rest pose (LaFAN1's is not a
-T-pose); the model is given the rest offsets to resolve that.
+Rotations stay relative to each dataset's own rest pose; the model is given the rest
+offsets to resolve the difference.
 """
 import argparse, glob, hashlib, itertools, json, os, pickle, re, sys
 from multiprocessing import Pool
@@ -59,17 +55,17 @@ VOCAB = ["pelvis", "spine1", "spine2", "spine3", "spine4", "neck", "head"] + [
 
 
 def audio_dir(root, dataset):
-    """Where a dataset's audio features live. AIST++ keeps the first model's path."""
+    """Where a dataset's audio features live. AIST++ has its own location."""
     return f"{PROC}/audio_30fps" if dataset == "aistpp" else f"{root}/audio/{dataset}"
 
 
-# ============================================================== 1. AIST++
+# ---- 1. AIST++
 def aistpp_stitch(parquet_dir, official_dir, out):
     """Rebuild full-length 30 fps SMPL sequences from the windowed HuggingFace mirror.
 
-    The official motions.zip holds 411 of 1408 sequences. The mirror stores the
-    same annotations in 150-frame windows at stride 75, which tile each sequence
-    exactly, so stitching recovers everything up to a tail of at most 149 frames.
+    The official motions.zip holds only 411 of 1408 sequences. The mirror has them all
+    in 150-frame windows at stride 75; stitching loses a tail of up to 149 frames.
+    Results are compared with the official release where that exists.
     """
     import pyarrow.parquet as pq
     win, stride = 150, 75
@@ -179,7 +175,7 @@ def aistpp_sequences(motion_dir, smpl_model, ignore_list, out):
           f"(range {np.min(floors):.3f}-{np.max(floors):.3f})")
 
 
-# ================================================================ 2. audio
+# ---- 2. audio
 def audio_features(path):
     """35 channels per frame: envelope 1 | mfcc 20 | chroma 12 | onset 1 | beat 1.
 
@@ -216,7 +212,7 @@ def extract_audio(root, workers):
         print(f"  {dataset}: {len(jobs)} tracks -> {out}", flush=True)
 
 
-# ============================================================ 3. BVH reading
+# ---- 3. BVH reading
 def _axis_rot(axis, deg):
     """Elementary rotation matrices [T,3,3] about x, y or z from degrees [T]."""
     a = np.deg2rad(deg)
@@ -300,7 +296,7 @@ def fk(rot, root, offsets, parents):
     return gp
 
 
-# ================================================================ 4. unify
+# ---- 4. unify
 SMPL24 = ["pelvis", "l_hip", "r_hip", "spine1", "l_knee", "r_knee", "spine2",
           "l_ankle", "r_ankle", "spine3", "l_toe", "r_toe", "neck", "l_collar",
           "r_collar", "head", "l_shoulder", "r_shoulder", "l_elbow", "r_elbow",
@@ -343,8 +339,7 @@ def rot_of_6d(d6):
 def write_sequence(out_path, names, parents, offsets, rot, root, **meta):
     """Drop fingers, run FK, align the floor, label contacts and write one file.
 
-    Fingers exist in only two of the five datasets and more than double the
-    token count, so they are always dropped.
+    Only two datasets have fingers, and they more than double the token count.
     """
     names, parents = list(names), np.asarray(parents)
     keep = [i for i, n in enumerate(names) if not re.search(r"_(thumb|index|middle|ring|pinky)\d$", n)]
@@ -360,8 +355,8 @@ def write_sequence(out_path, names, parents, offsets, rot, root, **meta):
     joints[..., 1] -= floor
     root = root.copy()
     root[:, 1] -= floor
-    # Contact: a foot joint near its own resting height and nearly still. The
-    # reference is per joint because an ankle rests several cm above a toe.
+    # Contact: a foot joint near its own resting height and nearly still. The height is
+    # per joint because an ankle rests several cm above a toe.
     fj = joints[:, feet]
     speed = np.zeros(fj.shape[:2])
     speed[1:] = np.linalg.norm(np.diff(fj, axis=0), axis=-1) * FPS
@@ -387,8 +382,8 @@ def _do_bvh(job):
                 break
     d = load_bvh(path, step=max(1, round(native / FPS)))
     assert abs(d["fps"] - FPS) < 0.5, (path, d["fps"])
-    # Some Motorica takes animate joint positions by a few mm (solver slop); the
-    # rest offsets are used regardless. Anything near a centimetre is a real problem.
+    # Some Motorica takes animate bone lengths by a few mm; rest offsets are used
+    # regardless. A deviation near a centimetre would be a real problem.
     assert d["pos_dev"] < 1.0, (path, d["pos_dev"])
     return write_sequence(out_path, [canonical(n, table) for n in d["names"]], d["parents"],
                           d["offsets"] * 0.01, d["rot"], d["root"] * 0.01,
@@ -472,7 +467,7 @@ def unify(root, workers, limit=0):
                   f"{np.median(h):10.2f} {np.mean([r['contact'] for r in res]):8.2f}", flush=True)
 
 
-# ================================================================= 5. pack
+# ---- 5. pack
 # FineDance's published cross-genre split (dataset/FineDance_dataset.py in their repo).
 FD_TEST = ["063", "132", "143", "036", "098", "198", "130", "012", "211", "193", "179",
            "065", "137", "161", "092", "120", "037", "109", "204", "144"]
@@ -565,8 +560,8 @@ def statistics(index, rot, root, n=20000, seed=0):
 def bridge_curve(index, rot, root, stats, n=1500, seed=0):
     """How far a pose has drifted d frames after a known one, in normalised units.
 
-    Sets the noise window of the keyframe bridge (src/bridge.py).
-    Measured on rotations of real joints and on the root's displacement.
+    Sets the noise window of the keyframe bridge (src/train.py). Measured on
+    rotations of real joints and on the root's displacement.
     """
     from dataset import WEIGHTS              # clips are drawn the way training draws them
     rng = np.random.default_rng(seed)
@@ -655,7 +650,7 @@ def pack(root, holdout, force):
         print(f"  {ds:10s} " + " ".join(cells))
 
 
-# ================================================================ 6. dials
+# ---- 6. dials
 def _measure(path):
     d = np.load(path)
     names = [str(n) for n in d["names"]]
@@ -704,7 +699,7 @@ def dials(root, workers):
         print(f"  {name:10s} " + "  ".join(f"{v:6.2f}" for v in np.median(pct[ds == name], 0)))
 
 
-# ================================================================ 7. check
+# ---- 7. check
 def check(root, per_dataset=150):
     """Mean joint speed around each music beat, and beat alignment on own vs other tracks.
 

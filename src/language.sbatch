@@ -14,9 +14,8 @@
 #
 #   sbatch src/language.sbatch bridge_loo 10000 runs/bridge_loo/last.pt --exclude motorica
 #
-# The first job reads the generator's latent actions for every training window
-# (packed/codes_<tag>.npy) if they are not there yet, then fine-tunes. Same
-# hand-off design as train.sbatch: one-hour jobs, successor queued up front.
+# The first job writes the latent actions (packed/codes_<tag>.npy) if they are
+# missing, then fine-tunes. Jobs hand off as in train.sbatch.
 #
 # To stop by hand: scancel the queued successor, or  touch runs/lm_<tag>/STOP
 set -uo pipefail

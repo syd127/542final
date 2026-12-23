@@ -1,41 +1,15 @@
 """Train the generator: flow matching over per-joint tokens, in two stages.
 
-STAGE 1, the generator with latent actions.
-Linear path x_t = (1-t) x_0 + t x_1 with target velocity x_1 - x_0. The action
-encoder sees the clean clip and its codes condition the velocity field, so the
-flow loss is the only signal shaping the codes. Auxiliary kinematic losses act
-on the clean estimate x1_hat = x_t + (1-t) v, through forward kinematics on each
-clip's own skeleton. Keyframes are given as an input with a mask.
+Stage 1, the generator and its action encoder:
 
     python src/train.py --out-dir runs/sf_loo --exclude motorica
 
-STAGE 2, the keyframe bridge (--bridge-from <stage-1 checkpoint>).
-Stage 1 starts every frame from pure noise, keyframes included, and forcing the
-keyframes afterwards leaves a pop next to them. The bridge makes the starting
-point itself respect the keyframes:
-
-    base    b(t)   the known poses, linearly interpolated between keyframes and
-                   held beyond the last one
-    window  w(t)   0 on a keyframe, growing with distance from the nearest ones
-    start   x0 = b + w * noise,      velocity = w * network(...)
-
-On a keyframe w = 0, so the start already equals the answer and the velocity is
-exactly zero: a keyframe never moves during sampling, nothing is overwritten,
-and sampling costs the same few steps. One frame away the noise is small, so
-that frame can only differ slightly from the keyframe.
-
-The window is measured, not chosen: make_dataset.py records s(d), how far a real
-pose has drifted d frames after a known one. One-sided, w = s(d)/s(far). Between
-two keyframes the information adds as precisions,
-    w = 1 / sqrt(1 + q(d_prev) + q(d_next)),   q(d) = (s(far)/s(d))^2 - 1.
-With no keyframes w = 1 and b = 0: exactly stage 1, so free generation is
-untouched and stage 2 starts from stage-1 weights.
+Stage 2, the keyframe bridge, fine-tuned from a stage-1 checkpoint (see `bridge`):
 
     python src/train.py --out-dir runs/bridge_loo --bridge-from runs/sf_loo/last.pt --steps 100000
 
-Both stages are resumable: they checkpoint regularly, exit cleanly at --deadline,
-and rerunning the same command continues. --exclude drops whole datasets from
-training while still reporting on them, which is how a dataset is held out.
+Rerunning a command resumes from its last checkpoint. --exclude drops datasets
+from training but still reports validation on them.
 """
 import argparse, os, shutil, sys, time
 
@@ -67,8 +41,8 @@ def keyframes(B, T, dev):
         15%  a strip at the end          growing backwards from a goal
         10%  1-4 scattered frames        keyframes anywhere
 
-    A strip is 1-4 consecutive frames. More than one frame carries velocity as
-    well as pose, which is what lets windows be chained without a pop.
+    A strip is 1-4 consecutive frames. More than one frame also carries velocity,
+    which lets windows be chained without a pop.
     """
     kf = torch.zeros(B, T, device=dev)
     u = torch.rand(B).tolist()
@@ -89,8 +63,10 @@ def keyframes(B, T, dev):
 def bridge(x1, kf, curve):
     """Base trajectory b [B,T,J,F] and noise window w [B,T] for a keyframe mask.
 
-    Only the keyframe frames of x1 are read. curve[d] = s(d)/s(far). With
-    curve=None this is stage 1: b = 0 and w = 1 everywhere.
+    Sampling starts at b + w * noise and the velocity is scaled by w, so frames with
+    w = 0 (keyframes) never move. curve[d] is the normalised pose drift d frames after
+    a known pose; evidence from both sides adds as precisions. Only the keyframe
+    frames of x1 are read. curve=None is stage 1: b = 0 and w = 1 everywhere.
     """
     B, T = kf.shape
     if curve is None:
@@ -141,8 +117,8 @@ def losses(model, batch, args, stats, curve=None, train=True):
         net = model(xt, t, sk, codes, obs, kf, drop)
     v = w4 * net.float() * fm
 
-    # Near a keyframe both velocity and target shrink with w. Dividing the error by
-    # w keeps those frames, where a pop would show, from being ignored by the loss.
+    # Velocity and target shrink with w near a keyframe. Dividing by w keeps the
+    # loss from ignoring those frames, which are where a pop would show.
     out = {"v": ((((v - target) / w4.clamp(min=0.15)) ** 2) * fm).sum() / (fm.sum() * T)}
     x1_hat = xt + (1 - tb) * v
     j_hat = decode(x1_hat, stats, batch["offsets"], batch["parents"])
@@ -278,9 +254,8 @@ def main():
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     ckpt = os.path.join(args.out_dir, "last.pt")
 
-    # Stage 2 inherits the architecture, loss weights and held-out sets of the
-    # checkpoint it starts from. Its first job copies that checkpoint next to its
-    # own, so the chain does not depend on the run it came from.
+    # Stage 2 inherits the architecture, loss weights and held-out sets of its stage-1
+    # checkpoint, and keeps a copy so the chain does not depend on the original run.
     init = None
     if args.bridge_from:
         init = os.path.join(args.out_dir, "init.pt")

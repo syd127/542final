@@ -1,28 +1,20 @@
 """Language: from a prompt to latent actions.
 
-The generator (model.py) turns latent actions into motion, but at use time there
-is no real clip to read actions from. This module supplies them from text, in
-three parts that share one vocabulary (the captions of kinematics.py):
+Three commands, sharing the caption vocabulary of kinematics.py:
 
-  codes     read the generator's latent actions for every measured 2-second
-            window of the training data. They are what the prior is trained on,
-            and they belong to the checkpoint they were read from.
+  codes     read the generator's latent actions for every measured window. They
+            are the prior's training targets and belong to that checkpoint.
 
-  finetune  the prior. Phi-4-mini is fine-tuned to WRITE the four actions of a
-            window, given its caption and optionally the preceding window's
-            actions and the music, the way MotionGPT writes motion tokens and
-            LAPA writes latent actions. All 3.8 B weights stay frozen in half
-            precision; what trains is low-rank adapters on every attention
-            projection, a 65-row action embedding, a 64-way action head and a
-            small audio encoder. The model's own vocabulary is untouched.
-            Each input is dropped at random in training (text 15%, music 30%,
-            preceding actions 50%), so any subset works at use time and the
-            text can be amplified by guidance.
+  finetune  the prior: Phi-4-mini writes a window's four actions from its caption
+            and, optionally, the preceding window's actions and the music. The
+            model is frozen; low-rank adapters on the attention projections, an
+            action embedding, an action head and a small audio encoder train.
+            Inputs are dropped at random (see DROP), so any subset works at use
+            time and the text can be amplified by guidance.
 
-  plan      the planner. A frozen copy of the same language model rewrites a
-            free-form instruction ("a tired robot warming up, then dancing
-            hard") into one caption per 2 seconds, using only phrases the prior
-            was trained on. Every line it writes is snapped to a known phrase.
+  plan      the planner: the frozen language model rewrites a free-form
+            instruction into one caption per 2 seconds. Every line is snapped to
+            phrases the prior was trained on.
 
     python src/language.py codes --ckpt runs/bridge_loo/last.pt --tag bridge_loo
     python src/language.py finetune --codes bridge_loo --out runs/lm_bridge_loo --exclude motorica
@@ -50,7 +42,7 @@ SYSTEM = ("You are a choreographer. Read the description of a two-second movemen
 DROP = (0.15, 0.30, 0.50)       # text, music, preceding actions
 
 
-# ==================================================================== data
+# ---- data
 def beat_features(a):
     """[T,35] audio features -> [T,39]: adds time since / until a beat and beat phase."""
     T = len(a)
@@ -71,10 +63,9 @@ class Windows(Dataset):
 
     def __init__(self, root, tag, split, exclude=(), train=True, seed=0,
                  holdout_tail=False, audio_pad=0.0):
-        """split 'seen' = the last 15% of each TRAINING sequence: music the model has
-        heard, motion it has not. With holdout_tail, training stops short of that
-        tail (no overlapping windows), so 'seen' against 'val' separates "the codes
-        do not depend on the music" from "it does not transfer to new songs".
+        """split 'seen' is the last 15% of each TRAINING sequence: heard music, new
+        motion. holdout_tail keeps those windows out of training, so comparing 'seen'
+        with 'val' shows whether a music effect fails only on new songs.
 
         audio_pad: seconds of music given either side of the 2-second window.
         """
@@ -164,7 +155,7 @@ class Windows(Dataset):
         return self.audio_stats
 
 
-# =================================================================== codes
+# ---- codes
 def extract_codes(args):
     """Latent actions for every measured window, saved as packed/codes_<tag>.npy [W,4]."""
     from dataset import Clips, Store
@@ -199,7 +190,7 @@ def extract_codes(args):
           f"entropy {-(p[p > 0] * np.log2(p[p > 0])).sum():.2f} bits")
 
 
-# =================================================================== prior
+# ---- prior
 class LoRA(nn.Module):
     """A frozen linear layer plus a trainable low-rank update."""
 
@@ -291,8 +282,7 @@ class ActionLM(nn.Module):
     @torch.no_grad()
     def sample(self, texts, b, use, temperature=1.0, guidance=1.0):
         """Draw the four actions. guidance > 1 pushes away from what the model would
-        choose WITHOUT the text (it was trained with the text dropped 15% of the time),
-        which strengthens the prompt's hold on the actions at no training cost."""
+        choose without the text, so the prompt has a stronger hold."""
         B = len(texts)
         codes = torch.full((B, N_CHUNK), N_CODES, dtype=torch.long, device=b["prev"].device)
         out = torch.zeros(B, N_CHUNK, dtype=torch.long, device=b["prev"].device)
@@ -418,7 +408,7 @@ def finetune(args):
     print(f"stopped at step {step} | peak GPU memory {peak:.1f} GiB", flush=True)
 
 
-# ================================================================= planner
+# ---- planner
 ACTIONS = sorted(kin.LAFAN.values())
 MOVES = sorted(set(kin.STYLE_MOVE.values()))
 

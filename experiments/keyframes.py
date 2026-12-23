@@ -1,39 +1,31 @@
 """Keyframe enforcement at sampling time, and a comparison of the ways to do it.
 
-Nothing here needs retraining. Given a trained RhythmFlow and a clip whose first
-and last frames are known, four samplers of increasing strength:
+Four samplers for a clip whose first and last frames are known; none needs training:
 
-    condition   keyframes are only a network input (what training teaches)
-    pin         + keyframes are put back on their noise-to-data path every step,
-                so they land exactly (MDM / EDGE style imputation)
-    guide       + every step, the clean estimate is nudged down the gradient of a
-                constraint loss before it is turned back into a velocity
-                (GMD / OmniControl style guidance, on the estimate, no backprop
-                through the network)
-    dno         the initial noise is optimised through the whole sampler so the
-                final motion meets the constraints (Diffusion Noise Optimisation).
-                Flow matching needs only a few steps, so differentiating the full
-                sampler is cheap here.
+    condition   keyframes are only a network input
+    pin         + keyframes are put back on their noise-to-data path every step
+                (imputation, as in MDM and EDGE)
+    guide       + every step, the clean estimate is nudged down the gradient of the
+                constraint loss, without backprop through the network
+                (as in GMD and OmniControl)
+    dno         the starting noise is optimised through the whole sampler
+                (Diffusion Noise Optimisation)
 
-The constraint loss has two parts, both in joint-position space through forward
-kinematics on the clip's own skeleton:
+The constraint loss acts on joint positions:
 
-    key    distance to the keyframe poses, on keyframe frames only
-    seam   acceleration in a short band around each keyframe, measured on the
-           sequence with keyframes set to their targets. This is what a "pop" is:
-           the generated neighbours not joining the anchored frame smoothly.
+    key    distance to the keyframe poses, on keyframe frames
+    seam   acceleration in a short band around each keyframe, with keyframes set to
+           their targets; a high value is a visible pop
 
-Reported per method: keyframe error, seam acceleration relative to the real
-clip's (1.0 = as smooth as real motion, large = a pop), acceleration over the
-whole clip relative to real, and distance to the real in-between (not a quality
-score, many in-betweens are valid; it shows how much a method moves the result).
+Reported: keyframe error, seam and whole-clip acceleration relative to the real clip
+(1.0 = as smooth as real), and distance to the real in-between. The last is not a
+quality score, since many in-betweens are valid.
 
     python experiments/keyframes.py --ckpt runs/sf_loo/last.pt --split val
 
-Use a STAGE-1 checkpoint. These four samplers all start from plain noise, which is
-what stage 1 was trained on. The shipped generator (weights/generator.pt) has been
-fine-tuned to start from the keyframe bridge and gives meaningless numbers here; its
-own keyframe numbers are printed by src/train.py's validation.
+Use a STAGE-1 checkpoint. The shipped weights/generator.pt was fine-tuned to start
+from the keyframe bridge, not plain noise, so its numbers here are meaningless;
+src/train.py's validation reports its keyframe numbers.
 """
 import argparse, os, sys
 
@@ -55,7 +47,7 @@ def constraint_loss(x, batch, stats, kf, j_key, w_key=1.0, w_seam=1.0):
     mixed = torch.where(k[..., None] > 0.5, j_key, j)
     b = band_of(kf)[:, 1:-1, None]
     seam = ((accel(mixed) ** 2) * b * jm).sum() / (b * jm).sum().clamp(min=1)
-    # key is in m^2; seam is per-frame^2, so x900 (fps^2) brings it to a comparable scale.
+    # x900 (fps^2) brings the per-frame seam term to a scale comparable with key.
     return w_key * key + w_seam * seam * 900.0
 
 

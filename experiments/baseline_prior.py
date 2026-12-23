@@ -1,12 +1,9 @@
 """Baseline for the language-model prior: a small transformer with its own word embeddings.
 
-It predicts a window's four latent actions from the same inputs as the
-fine-tuned language model (src/language.py): the caption, the music and the
-preceding window's actions, each dropped at random in training. It learns its
-text encoder from the 214-word caption vocabulary alone, so comparing the two
-shows what the pretrained language model adds. It also carries the music
-diagnostic: on windows that have music, what does the track add on top of text,
-and does swapping in a wrong track cost anything.
+It has the same task, inputs and random input dropping as src/language.py, but
+learns its text encoder from the caption vocabulary alone, so the comparison shows
+what the pretrained language model adds. It also reports, on windows with music,
+what the track adds on top of the text and what a wrong track costs.
 
     python experiments/baseline_prior.py --codes bridge_loo --out runs/prior_bridge_loo --exclude motorica
 """
@@ -140,8 +137,7 @@ class Prior(nn.Module):
 def row_bits(model, dl, dev, use_row, wrong_music=False):
     """Bits per code for every row, plus which rows have music.
 
-    wrong_music swaps each clip's audio for another clip's in the batch. If the
-    model really reads the music, that must cost bits.
+    wrong_music swaps in another clip's audio, which costs bits if the model reads it.
     """
     out, has = [], []
     model.eval()
@@ -173,8 +169,7 @@ def music_report(name, model, dl, dev):
         "wrong music": ([True, True, True], True),
         "music only": ([False, True, False], False),
         "nothing": ([False, False, False], False)}.items()}
-    # Each pass has its own mask: the loader reshuffles between passes, so one
-    # pass's mask does not line up with another pass's rows.
+    # Use each pass's own mask: the loader reshuffles between passes.
     v = {k: x[0][x[1]].mean().item() for k, x in r.items()}
     m = r["nothing"][1]
     print(f"  {name:22s} {int(m.sum()):6d} music windows | " +
