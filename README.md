@@ -27,9 +27,7 @@ clip and played on two other skeletons. The model never trained on the Motorica 
 
 **Prompts.** Travel and height follow the prompt reliably. Speed and reach do not yet.
 
-![Two hip-hop prompts, one travelling and one staying in place](docs/prompt_travel.gif)
-
-![A low zombie walk on the LaFAN1 skeleton](docs/prompt_zombie.gif)
+<p><img src="docs/prompt_travel.gif" width="66%" alt="Two hip-hop prompts, one travelling and one staying in place"><img src="docs/prompt_zombie.gif" width="33%" alt="A low zombie walk on the LaFAN1 skeleton"></p>
 
 ## How it works
 
