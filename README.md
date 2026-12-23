@@ -10,17 +10,17 @@ One generator for many bodies: trained on five motion datasets without retargeti
 
 ## Demos
 
-**In-betweening.** Only the first and last frames are given (faint ghosts). They land exactly, and each seed fills the gap differently.
+**In-betweening.** Only the first and last frames are given. They land exactly, and each seed fills the gap differently.
 
-![Three different in-betweens for the same two keyframes, next to the real clip](docs/images/inbetween.gif)
+![Three different in-betweens for the same two keyframes, next to the real clip](docs/images/demo_inbetween.gif)
 
 **Transfer.** Latent actions read from a real AIST++ clip, played on two other bodies.
 
-![A real clip and the same latent actions on the 100STYLE and Motorica skeletons](docs/images/transfer.gif)
+![A real clip and the same latent actions on the 100STYLE and Motorica skeletons](docs/images/demo_transfer.gif)
 
 **Prompts.** Travel follows the prompt best; speed, height and reach are less reliable.
 
-![A travelling hip-hop dance, one staying in place, and a low zombie walk, each from a prompt](docs/images/prompts.gif)
+![A travelling hip-hop dance, one staying in place, and a low zombie walk, each from a prompt](docs/images/demo_prompts.gif)
 
 ## Results
 
@@ -98,4 +98,4 @@ Non-commercial research only. FineDance and Motorica forbid redistribution, so n
 | `docs/evaluation/` | Result tables, [tokenizer comparison](docs/evaluation/claim2_tokenizer.md), sensitivity figures; `plot_evaluation.py` draws the plots |
 | `weights/`, `data/` | Checkpoints and motion data, not in git |
 
-Run evaluation code from the repository root. Intervals are pointwise 95% bootstrap intervals (1,000 draws, seed 2026), not corrected for multiple comparisons. Full protocols, hashes and plots are at [`a1d72e9`](https://github.com/syd127/542final/tree/a1d72e99a31c10e8230b5567c052f29ce978c24c), the version the paper cites.
+Run evaluation code from the repository root. Intervals are pointwise 95% bootstrap intervals (1,000 draws, seed 2026), not corrected for multiple comparisons.
