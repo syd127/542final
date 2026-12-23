@@ -1,5 +1,7 @@
 # RhythmFlow
 
+[![Paper](https://img.shields.io/badge/Paper-PDF-b31b1b?logo=adobeacrobatreader&logoColor=white)](docs/RhythmFlow.pdf)
+
 Human motion generation and in-betweening with conditional flow matching.
 
 One generator for many bodies. It takes a skeleton as an input, is trained on five
